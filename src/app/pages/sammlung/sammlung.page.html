@@ -1,13 +1,82 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>sammlung</ion-title>
+    <ion-title>Meine Sammlung</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Set oder Karte suchen"
+      [value]="suchbegriff()"
+      [debounce]="200"
+      (ionInput)="onSuche($event)"
+      aria-label="Sammlung durchsuchen"
+    ></ion-searchbar>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">sammlung</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <ion-refresher slot="fixed" (ionRefresh)="neuLaden($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-segment [value]="ansicht()" (ionChange)="onAnsicht($event)">
+    <ion-segment-button value="sets"><ion-label>Sets</ion-label></ion-segment-button>
+    <ion-segment-button value="karten"><ion-label>Alle Karten</ion-label></ion-segment-button>
+  </ion-segment>
+
+  @if (fehler()) {
+    <p class="hinweis fehler">{{ fehler() }}</p>
+  }
+
+  @if (laedt() && eintraege().length === 0) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (!fehler() && eintraege().length === 0) {
+    <!-- Leere Sammlung: erklären, was zu tun ist -->
+    <div class="hinweis leer">
+      <ion-icon name="albums-outline"></ion-icon>
+      <p>Deine Sammlung ist noch leer.</p>
+      <ion-button (click)="zumErfassen()">Erste Karte erfassen</ion-button>
+    </div>
+  } @else {
+    <p class="zusammenfassung">
+      {{ gesamtAnzahl() }} {{ gesamtAnzahl() === 1 ? 'Karte' : 'Karten' }} in
+      {{ gefilterteSets().length }} {{ gefilterteSets().length === 1 ? 'Set' : 'Sets' }}
+    </p>
+
+    @if (ansicht() === 'sets') {
+      <ion-list [inset]="true">
+        @for (set of gefilterteSets(); track set.setId) {
+          <ion-item [button]="true" [detail]="true" (click)="setOeffnen(set.setId)">
+            <ion-label>
+              <h2>{{ set.setName }}</h2>
+              <ion-progress-bar [value]="fortschritt(set.setId, set.verschiedeneKarten)"></ion-progress-bar>
+            </ion-label>
+            <ion-note slot="end">
+              {{ set.verschiedeneKarten }}@if (setGroessen()[set.setId]) { /{{ setGroessen()[set.setId] }} }
+            </ion-note>
+          </ion-item>
+        } @empty {
+          <ion-item lines="none"><ion-note>Kein Set passt zur Suche.</ion-note></ion-item>
+        }
+      </ion-list>
+    } @else {
+      <ion-list [inset]="true">
+        @for (eintrag of gefilterteKarten(); track eintrag.id) {
+          <ion-item [button]="true" [detail]="true" (click)="karteOeffnen(eintrag)">
+            <img slot="start" class="vorschau" [src]="bildUrl(eintrag.bild_url)" [alt]="eintrag.kartenname" loading="lazy" />
+            <ion-label>
+              <h2>{{ eintrag.kartenname }}</h2>
+              <p>{{ eintrag.set_name }} · {{ eintrag.nummer }}</p>
+              <p>{{ eintrag.variante }} · {{ eintrag.zustand }}</p>
+            </ion-label>
+            @if (eintrag.zum_tausch) {
+              <ion-icon slot="end" name="swap-horizontal-outline" color="tertiary" aria-label="Zum Tausch"></ion-icon>
+            }
+            <ion-badge slot="end">{{ eintrag.anzahl }}×</ion-badge>
+          </ion-item>
+        } @empty {
+          <ion-item lines="none"><ion-note>Keine Karte passt zur Suche.</ion-note></ion-item>
+        }
+      </ion-list>
+    }
+  }
 </ion-content>

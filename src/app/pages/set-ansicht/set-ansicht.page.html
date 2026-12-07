@@ -1,13 +1,56 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>set-ansicht</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/sammlung" text="Sammlung"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ setDaten()?.name ?? 'Set' }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">set-ansicht</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  @if (laedt()) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (fehler()) {
+    <p class="hinweis fehler">{{ fehler() }}</p>
+  } @else if (setDaten(); as set) {
+    <div class="fortschritt">
+      <p>
+        <strong>{{ anzahlBesessen() }}</strong> von {{ set.cardCount.official }} Karten
+        @if (set.cardCount.total > set.cardCount.official) {
+          <span class="klein">({{ set.cardCount.total }} inkl. Secret Rares)</span>
+        }
+      </p>
+      <ion-progress-bar [value]="anzahlBesessen() / set.cardCount.official"></ion-progress-bar>
+    </div>
+
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)">
+      <ion-segment-button value="alle"><ion-label>Alle</ion-label></ion-segment-button>
+      <ion-segment-button value="habe"><ion-label>Habe ich</ion-label></ion-segment-button>
+      <ion-segment-button value="fehlt"><ion-label>Fehlt</ion-label></ion-segment-button>
+    </ion-segment>
+
+    <div class="raster">
+      @for (karte of angezeigteKarten(); track karte.id) {
+        <button
+          type="button"
+          class="karte"
+          [class.fehlt]="!besitz().has(karte.id)"
+          (click)="karteAntippen(karte)"
+          [attr.aria-label]="karte.name + (besitz().has(karte.id) ? ', vorhanden' : ', fehlt')"
+        >
+          @if (karte.image) {
+            <img [src]="bildUrl(karte.image)" [alt]="karte.name" loading="lazy" />
+          } @else {
+            <span class="platzhalter">{{ karte.name }}</span>
+          }
+          @if (besitz().get(karte.id); as anzahl) {
+            <span class="anzahl">{{ anzahl }}×</span>
+          }
+          <span class="nummer">{{ karte.localId }}</span>
+        </button>
+      } @empty {
+        <p class="hinweis">Keine Karten für diesen Filter.</p>
+      }
+    </div>
+  }
 </ion-content>

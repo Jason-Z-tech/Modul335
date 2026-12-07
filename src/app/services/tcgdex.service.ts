@@ -14,6 +14,8 @@ const MAX_TREFFER = 30;
   providedIn: 'root',
 })
 export class TcgdexService {
+  private readonly setCache = new Map<string, Promise<SetDetail>>();
+
   /**
    * Sucht Karten nach Name (z.B. "Glumanda") oder Sammlernummer (z.B. "25" oder "025/185").
    */
@@ -38,9 +40,18 @@ export class TcgdexService {
     return this.abrufen<KarteDetail>(`/cards/${encodeURIComponent(kartenId)}`);
   }
 
-  /** Lädt ein Set mit allen seinen Karten, für die Set-Ansicht. */
+  /**
+   * Lädt ein Set mit allen seinen Karten, für die Set-Ansicht und den Fortschritt.
+   * Sets ändern sich nicht, darum merkt sich der Service das Ergebnis (Cache).
+   */
   setLaden(setId: string): Promise<SetDetail> {
-    return this.abrufen<SetDetail>(`/sets/${encodeURIComponent(setId)}`);
+    let anfrage = this.setCache.get(setId);
+    if (!anfrage) {
+      anfrage = this.abrufen<SetDetail>(`/sets/${encodeURIComponent(setId)}`);
+      anfrage.catch(() => this.setCache.delete(setId)); // Fehler nicht zwischenspeichern
+      this.setCache.set(setId, anfrage);
+    }
+    return anfrage;
   }
 
   private async abrufen<T>(pfad: string): Promise<T> {
