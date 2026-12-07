@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
+
+import { DarstellungService } from './services/darstellung.service';
 
 @Component({
   selector: 'app-root',
@@ -7,5 +9,10 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
   imports: [IonApp, IonRouterOutlet],
 })
 export class AppComponent {
-  constructor() {}
+  private readonly darstellungService = inject(DarstellungService);
+
+  constructor() {
+    // Gespeichertes Farbschema gleich beim Start anwenden
+    this.darstellungService.initialisieren();
+  }
 }
