@@ -1,13 +1,64 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>wunschliste</ion-title>
+    <ion-title>Wunschliste</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">wunschliste</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <ion-refresher slot="fixed" (ionRefresh)="neuLaden($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (fehler()) {
+    <p class="hinweis fehler">{{ fehler() }}</p>
+  }
+
+  @if (laedt() && wuensche().length === 0) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (!fehler() && wuensche().length === 0) {
+    <div class="hinweis leer">
+      <ion-icon name="heart-outline"></ion-icon>
+      <p>Noch keine Karten auf der Wunschliste.</p>
+      <p class="klein">Setze Karten beim Erfassen oder in einem Set über „Fehlt“ auf die Wunschliste.</p>
+      <ion-button (click)="zumErfassen()">Karte suchen</ion-button>
+    </div>
+  } @else {
+    <p class="zusammenfassung">
+      {{ wuensche().length }} {{ wuensche().length === 1 ? 'Karte' : 'Karten' }} gesucht,
+      davon {{ anzahlHoch() }} mit hoher Priorität
+    </p>
+    <p class="tipp">Tippen zum Ändern der Priorität, nach links wischen zum Entfernen.</p>
+
+    <ion-list [inset]="true">
+      @for (wunsch of wuensche(); track wunsch.id) {
+        <ion-item-sliding #sliding>
+          <ion-item [button]="true" (click)="optionenZeigen(wunsch)">
+            <img slot="start" class="vorschau" [src]="bildUrl(wunsch.bild_url)" [alt]="wunsch.kartenname" loading="lazy" />
+            <ion-label>
+              <h2>{{ wunsch.kartenname }}</h2>
+              <p>{{ wunsch.set_name ?? 'Unbekanntes Set' }}</p>
+              @if (wunsch.notiz) {
+                <p>{{ wunsch.notiz }}</p>
+              }
+            </ion-label>
+            <ion-badge slot="end" [color]="prioritaetFarbe[wunsch.prioritaet]">
+              {{ prioritaetLabel[wunsch.prioritaet] }}
+            </ion-badge>
+          </ion-item>
+          <ion-item-options side="end">
+            <ion-item-option color="danger" (click)="entfernen(wunsch, sliding)">
+              <ion-icon slot="icon-only" name="trash-outline" aria-label="Entfernen"></ion-icon>
+            </ion-item-option>
+          </ion-item-options>
+        </ion-item-sliding>
+      }
+    </ion-list>
+  }
+
+  <!-- Schnellzugriff zum Suchen neuer Karten -->
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="zumErfassen()" aria-label="Karte suchen">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 </ion-content>

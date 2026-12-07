@@ -1,0 +1,43 @@
+.hinweis {
+  text-align: center;
+  padding: 24px 16px;
+}
+
+.leer {
+  color: var(--ion-color-medium);
+
+  ion-icon {
+    font-size: 56px;
+  }
+
+  .klein {
+    font-size: 14px;
+  }
+}
+
+.fehler {
+  color: var(--ion-color-danger);
+}
+
+.zusammenfassung {
+  margin: 16px 20px 0;
+  font-size: 14px;
+}
+
+.tipp {
+  margin: 4px 20px 0;
+  font-size: 13px;
+  color: var(--ion-color-medium);
+}
+
+.vorschau {
+  width: 44px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+// Platz unten, damit der runde Plus-Button den letzten Eintrag nicht verdeckt
+ion-list {
+  margin-bottom: 80px;
+}
