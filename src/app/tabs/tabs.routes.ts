@@ -8,27 +8,39 @@ export const routes: Routes = [
     component: TabsPage,
     children: [
       {
-        path: 'tab1',
-        loadComponent: () => import('../tab1/tab1.page').then((m) => m.Tab1Page),
+        path: 'sammlung',
+        loadComponent: () => import('../pages/sammlung/sammlung.page').then((m) => m.SammlungPage),
       },
       {
-        path: 'tab2',
-        loadComponent: () => import('../tab2/tab2.page').then((m) => m.Tab2Page),
+        path: 'sammlung/set/:setId',
+        loadComponent: () => import('../pages/set-ansicht/set-ansicht.page').then((m) => m.SetAnsichtPage),
       },
       {
-        path: 'tab3',
-        loadComponent: () => import('../tab3/tab3.page').then((m) => m.Tab3Page),
+        path: 'sammlung/karte/:id',
+        loadComponent: () => import('../pages/karten-detail/karten-detail.page').then((m) => m.KartenDetailPage),
+      },
+      {
+        path: 'erfassen',
+        loadComponent: () => import('../pages/erfassen/erfassen.page').then((m) => m.ErfassenPage),
+      },
+      {
+        path: 'wunschliste',
+        loadComponent: () => import('../pages/wunschliste/wunschliste.page').then((m) => m.WunschlistePage),
+      },
+      {
+        path: 'einstellungen',
+        loadComponent: () => import('../pages/einstellungen/einstellungen.page').then((m) => m.EinstellungenPage),
       },
       {
         path: '',
-        redirectTo: '/tabs/tab1',
+        redirectTo: '/tabs/sammlung',
         pathMatch: 'full',
       },
     ],
   },
   {
     path: '',
-    redirectTo: '/tabs/tab1',
+    redirectTo: '/tabs/sammlung',
     pathMatch: 'full',
   },
 ];
