@@ -1,13 +1,98 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>karten-detail</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/sammlung" text="Zurück"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ eintrag()?.kartenname ?? 'Karte' }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">karten-detail</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  @if (laedt()) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (ladeFehler()) {
+    <p class="hinweis fehler">{{ ladeFehler() }}</p>
+  } @else if (eintrag(); as e) {
+    <!-- Offizielles Kartenbild und, falls vorhanden, eigenes Foto -->
+    <div class="bilder" [class.zwei]="eigenesFotoUrl()">
+      <figure>
+        <img [src]="bildUrl(e.bild_url, 'high')" [alt]="e.kartenname" />
+        @if (eigenesFotoUrl()) {
+          <figcaption>Offizielles Bild</figcaption>
+        }
+      </figure>
+      @if (eigenesFotoUrl(); as foto) {
+        <figure>
+          <img [src]="foto" alt="Eigenes Foto der Karte" />
+          <figcaption>Mein Exemplar</figcaption>
+        </figure>
+      }
+    </div>
+
+    <div class="info">
+      <h2>{{ e.kartenname }}</h2>
+      <p>{{ e.set_name }} · {{ e.nummer }}@if (e.seltenheit) { · {{ e.seltenheit }} }</p>
+      <p>Variante: {{ e.variante }}</p>
+    </div>
+
+    <ion-list [inset]="true">
+      <ion-item>
+        <ion-select label="Zustand" interface="popover" [value]="zustand()" (ionChange)="onZustand($event)">
+          @for (z of zustaende; track z) {
+            <ion-select-option [value]="z">{{ z }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-input
+          label="Anzahl"
+          type="number"
+          inputmode="numeric"
+          [min]="1"
+          [max]="maxAnzahl"
+          [value]="anzahl()"
+          (ionInput)="onAnzahl($event)"
+        ></ion-input>
+        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(-1)" aria-label="Anzahl verringern">
+          <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
+        </ion-button>
+        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(1)" aria-label="Anzahl erhöhen">
+          <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+      @if (anzahlFehler()) {
+        <ion-note color="danger" class="feldfehler">{{ anzahlFehler() }}</ion-note>
+      }
+
+      <ion-item>
+        <ion-toggle [checked]="zumTausch()" (ionChange)="onZumTausch($event)">Zum Tausch anbieten</ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-textarea
+          label="Notiz (optional)"
+          labelPlacement="stacked"
+          [autoGrow]="true"
+          [counter]="true"
+          [maxlength]="maxNotiz"
+          [value]="notiz()"
+          (ionInput)="onNotiz($event)"
+        ></ion-textarea>
+      </ion-item>
+      @if (notizFehler()) {
+        <ion-note color="danger" class="feldfehler">{{ notizFehler() }}</ion-note>
+      }
+    </ion-list>
+
+    <div class="aktionen">
+      <ion-button expand="block" [disabled]="!geaendert() || speichertGerade()" (click)="speichern()">
+        {{ speichertGerade() ? 'Wird gespeichert …' : geaendert() ? 'Änderungen speichern' : 'Keine Änderungen' }}
+      </ion-button>
+      <ion-button expand="block" fill="outline" color="danger" (click)="loeschen()">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        Aus Sammlung löschen
+      </ion-button>
+    </div>
+  }
 </ion-content>
