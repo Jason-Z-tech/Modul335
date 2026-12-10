@@ -1,0 +1,55 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/wunschliste" text="Zurück"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ wunsch()?.kartenname ?? 'Gesuchte Karte' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <app-offline-hinweis text="Ohne Verbindung siehst du die gespeicherten Angaben. Ändern geht erst wieder online."></app-offline-hinweis>
+
+  @if (laedt()) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (fehler()) {
+    <p class="hinweis fehler">{{ fehler() }}</p>
+  } @else if (wunsch(); as w) {
+    <div class="bild">
+      <app-kartenbild [bild]="karte()?.image ?? w.bild_url" [name]="w.kartenname" qualitaet="high" />
+    </div>
+
+    <div class="info">
+      <h2>{{ w.kartenname }}</h2>
+      <p>
+        {{ karte()?.set?.name ?? w.set_name ?? 'Unbekanntes Set' }}
+        @if (sammlerNummer()) { · {{ sammlerNummer() }} }
+        @if (karte()?.rarity; as seltenheit) { · {{ seltenheit }} }
+      </p>
+      @if (w.erstellt_am) {
+        <p class="klein">Auf der Wunschliste seit {{ w.erstellt_am | date: 'dd.MM.yyyy' }}</p>
+      }
+    </div>
+
+    <!-- Preis je Variante -->
+    @if (varianten().length > 1) {
+      <ion-segment class="varianten" [value]="variante()" (ionChange)="onVariante($event)" aria-label="Variante für den Preis">
+        @for (v of varianten(); track v) {
+          <ion-segment-button [value]="v"><ion-label>{{ v }}</ion-label></ion-segment-button>
+        }
+      </ion-segment>
+    }
+    <app-kartenpreis [preis]="preis()" [variante]="variante()" />
+
+    <div class="aktionen">
+      <ion-button expand="block" color="success" [disabled]="!netzwerk.online()" (click)="gefunden()">
+        <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+        Gefunden – zur Sammlung hinzufügen
+      </ion-button>
+      <ion-button expand="block" fill="outline" color="danger" [disabled]="!netzwerk.online()" (click)="entfernen()">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        Von Wunschliste entfernen
+      </ion-button>
+    </div>
+  }
+</ion-content>

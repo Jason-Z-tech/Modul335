@@ -69,10 +69,12 @@
       <ion-button expand="block" [disabled]="speichertGerade() || !netzwerk.online()" (click)="speichern()">
         {{ speichertGerade() ? 'Wird gespeichert …' : 'In Sammlung speichern' }}
       </ion-button>
-      <ion-button expand="block" fill="outline" [disabled]="!netzwerk.online()" (click)="aufWunschliste()">
-        <ion-icon slot="start" name="heart-outline"></ion-icon>
-        Auf Wunschliste setzen
-      </ion-button>
+      @if (!ausWunschliste()) {
+        <ion-button expand="block" fill="outline" [disabled]="!netzwerk.online()" (click)="aufWunschliste()">
+          <ion-icon slot="start" name="heart-outline"></ion-icon>
+          Auf Wunschliste setzen
+        </ion-button>
+      }
     </div>
   }
 </ion-content>

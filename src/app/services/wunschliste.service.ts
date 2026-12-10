@@ -15,13 +15,12 @@ export class WunschlisteService {
   private readonly supabase = inject(SupabaseService);
   private readonly zwischenspeicher = inject(ZwischenspeicherService);
 
-  // READ: sortiert nach Priorität (1 = hoch zuerst), dann neueste zuerst
+  // READ: neueste zuerst
   async alleLaden(): Promise<Wunsch[]> {
     await this.supabase.benutzerId();
     const { data, error } = await this.supabase.client
       .from(TABELLE)
       .select('*')
-      .order('prioritaet', { ascending: true })
       .order('erstellt_am', { ascending: false });
     if (error) throw error;
 
@@ -47,7 +46,7 @@ export class WunschlisteService {
     return data as Wunsch;
   }
 
-  // UPDATE: z.B. Priorität oder Notiz
+  // UPDATE: z.B. Notiz
   async aktualisieren(id: string, aenderungen: Partial<Wunsch>): Promise<Wunsch> {
     await this.supabase.benutzerId();
     const { data, error } = await this.supabase.client

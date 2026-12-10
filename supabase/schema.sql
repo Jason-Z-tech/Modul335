@@ -29,7 +29,6 @@ create table public.wunschliste (
   kartenname text not null,
   set_name text,
   bild_url text,
-  prioritaet smallint not null default 2 check (prioritaet between 1 and 3),
   notiz text,
   erstellt_am timestamp with time zone not null default now(),
   unique (user_id, karten_id)

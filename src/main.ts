@@ -1,5 +1,6 @@
 import { isDevMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { Capacitor } from '@capacitor/core';
 import {
   RouteReuseStrategy,
   provideRouter,
@@ -21,7 +22,8 @@ bootstrapApplication(AppComponent, {
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     // PWA: Service Worker nur im Produktions-Build, damit beim Entwickeln nichts zwischengespeichert wird
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      // Nur im Browser (PWA): in der Android-App würde der Service Worker alte Versionen aus dem Cache zeigen
+      enabled: !isDevMode() && !Capacitor.isNativePlatform(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],

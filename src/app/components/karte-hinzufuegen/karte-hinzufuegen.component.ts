@@ -74,6 +74,8 @@ export class KarteHinzufuegenComponent implements OnInit {
 
   /** TCGdex-ID der Karte, z.B. "swsh3-136" (über componentProps übergeben) */
   readonly kartenId = input.required<string>();
+  /** true, wenn das Formular aus der Wunschliste kommt ("Gefunden"): dann ohne Wunschlisten-Knopf */
+  readonly ausWunschliste = input(false);
 
   readonly zustaende = ZUSTAENDE;
   readonly maxAnzahl = MAX_ANZAHL;
@@ -194,7 +196,9 @@ export class KarteHinzufuegenComponent implements OnInit {
     this.speichertGerade.set(true);
     try {
       await this.sammlungService.karteHinzufuegen(eintrag);
-      await this.meldungZeigen(`${karte.name} wurde zur Sammlung hinzugefügt.`, 'success');
+      if (!this.ausWunschliste()) {
+        await this.meldungZeigen(`${karte.name} wurde zur Sammlung hinzugefügt.`, 'success');
+      }
       await this.modalController.dismiss(null, 'sammlung' satisfies HinzufuegenErgebnis);
     } catch (fehler) {
       await this.meldungZeigen(fehlermeldung(fehler), 'danger');
@@ -217,7 +221,6 @@ export class KarteHinzufuegenComponent implements OnInit {
         kartenname: karte.name,
         set_name: karte.set.name,
         bild_url: karte.image ?? null,
-        prioritaet: 2,
         notiz: null,
       });
       await this.meldungZeigen(`${karte.name} steht jetzt auf deiner Wunschliste.`, 'success');

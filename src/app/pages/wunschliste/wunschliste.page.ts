@@ -1,10 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  ActionSheetController,
   AlertController,
-  IonBadge,
   IonButton,
   IonContent,
   IonFab,
@@ -29,17 +27,10 @@ import { add, heartOutline, trashOutline } from 'ionicons/icons';
 
 import { KartenbildComponent } from '../../components/kartenbild/kartenbild.component';
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
-import { Prioritaet, PRIORITAET_LABEL, Wunsch } from '../../models/wunsch';
+import { Wunsch } from '../../models/wunsch';
 import { NetzwerkService } from '../../services/netzwerk.service';
 import { WunschlisteService } from '../../services/wunschliste.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
-
-/** Farbe pro Priorität, damit Wichtiges sofort auffällt */
-const PRIORITAET_FARBE: Record<Prioritaet, string> = {
-  1: 'danger',
-  2: 'warning',
-  3: 'medium',
-};
 
 @Component({
   selector: 'app-wunschliste',
@@ -58,7 +49,6 @@ const PRIORITAET_FARBE: Record<Prioritaet, string> = {
     IonItemOptions,
     IonItemOption,
     IonLabel,
-    IonBadge,
     IonIcon,
     IonButton,
     IonFab,
@@ -71,22 +61,16 @@ const PRIORITAET_FARBE: Record<Prioritaet, string> = {
 })
 export class WunschlistePage {
   private readonly wunschlisteService = inject(WunschlisteService);
-  private readonly actionSheetController = inject(ActionSheetController);
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
   private readonly router = inject(Router);
   readonly netzwerk = inject(NetzwerkService);
-
-  readonly prioritaetLabel = PRIORITAET_LABEL;
-  readonly prioritaetFarbe = PRIORITAET_FARBE;
 
   readonly wuensche = signal<Wunsch[]>([]);
   readonly laedt = signal(false);
   readonly fehler = signal('');
   /** Gesetzt, wenn die Liste aus dem lokalen Speicher stammt (Zeitpunkt der Kopie) */
   readonly stand = signal<string | null>(null);
-
-  readonly anzahlHoch = computed(() => this.wuensche().filter((w) => w.prioritaet === 1).length);
 
   constructor() {
     addIcons({ add, heartOutline, trashOutline });
@@ -145,45 +129,9 @@ export class WunschlistePage {
     this.router.navigateByUrl('/tabs/erfassen');
   }
 
-  /** Tippen auf einen Wunsch: Priorität ändern oder entfernen */
-  async optionenZeigen(wunsch: Wunsch): Promise<void> {
-    if (!(await this.onlinePruefen())) return;
-    const prioritaeten: Prioritaet[] = [1, 2, 3];
-    const sheet = await this.actionSheetController.create({
-      header: wunsch.kartenname,
-      subHeader: `Priorität: ${PRIORITAET_LABEL[wunsch.prioritaet]}`,
-      buttons: [
-        ...prioritaeten
-          .filter((p) => p !== wunsch.prioritaet)
-          .map((p) => ({
-            text: `Priorität ${PRIORITAET_LABEL[p]}`,
-            handler: () => {
-              this.prioritaetAendern(wunsch, p);
-            },
-          })),
-        {
-          text: 'Von Wunschliste entfernen',
-          role: 'destructive',
-          handler: () => {
-            this.entfernen(wunsch);
-          },
-        },
-        { text: 'Abbrechen', role: 'cancel' },
-      ],
-    });
-    await sheet.present();
-  }
-
-  // UPDATE
-  async prioritaetAendern(wunsch: Wunsch, prioritaet: Prioritaet): Promise<void> {
-    if (!wunsch.id) return;
-    try {
-      await this.wunschlisteService.aktualisieren(wunsch.id, { prioritaet });
-      await this.laden(); // neu laden, damit die Sortierung stimmt
-      await this.meldungZeigen(`Priorität auf ${PRIORITAET_LABEL[prioritaet]} gesetzt.`, 'success');
-    } catch (fehler) {
-      await this.meldungZeigen(fehlermeldung(fehler), 'danger');
-    }
+  /** Detailansicht mit Preisen und "Gefunden" */
+  detailOeffnen(wunsch: Wunsch): void {
+    this.router.navigateByUrl(`/tabs/wunschliste/karte/${wunsch.id}`);
   }
 
   // DELETE mit Bestätigung

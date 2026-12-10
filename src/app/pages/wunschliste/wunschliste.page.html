@@ -28,18 +28,17 @@
     </div>
   } @else {
     <p class="zusammenfassung">
-      {{ wuensche().length }} {{ wuensche().length === 1 ? 'Karte' : 'Karten' }} gesucht,
-      davon {{ anzahlHoch() }} mit hoher Priorität
+      {{ wuensche().length }} {{ wuensche().length === 1 ? 'Karte' : 'Karten' }} gesucht
     </p>
     @if (stand(); as stand) {
       <p class="stand">Gespeicherter Stand vom {{ stand | date: 'dd.MM.yyyy, HH:mm' }}</p>
     }
-    <p class="tipp">Tippen zum Ändern der Priorität, nach links wischen zum Entfernen.</p>
+    <p class="tipp">Antippen für Details und „Gefunden“, nach links wischen zum Entfernen.</p>
 
     <ion-list [inset]="true">
       @for (wunsch of wuensche(); track wunsch.id) {
         <ion-item-sliding #sliding>
-          <ion-item [button]="true" (click)="optionenZeigen(wunsch)">
+          <ion-item [button]="true" [detail]="true" (click)="detailOeffnen(wunsch)">
             <app-kartenbild slot="start" class="vorschau" [bild]="wunsch.bild_url" [name]="wunsch.kartenname" />
             <ion-label>
               <h2>{{ wunsch.kartenname }}</h2>
@@ -48,9 +47,6 @@
                 <p>{{ wunsch.notiz }}</p>
               }
             </ion-label>
-            <ion-badge slot="end" [color]="prioritaetFarbe[wunsch.prioritaet]">
-              {{ prioritaetLabel[wunsch.prioritaet] }}
-            </ion-badge>
           </ion-item>
           <ion-item-options side="end">
             <ion-item-option color="danger" (click)="entfernen(wunsch, sliding)">

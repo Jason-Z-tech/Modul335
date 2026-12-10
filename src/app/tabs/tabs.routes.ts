@@ -36,6 +36,10 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/wunschliste/wunschliste.page').then((m) => m.WunschlistePage),
       },
       {
+        path: 'wunschliste/karte/:id',
+        loadComponent: () => import('../pages/wunsch-detail/wunsch-detail.page').then((m) => m.WunschDetailPage),
+      },
+      {
         path: 'einstellungen',
         loadComponent: () => import('../pages/einstellungen/einstellungen.page').then((m) => m.EinstellungenPage),
       },
