@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   ActionSheetController,
@@ -26,8 +27,10 @@ import {
 import { addIcons } from 'ionicons';
 import { add, heartOutline, trashOutline } from 'ionicons/icons';
 
+import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { kartenBildUrl } from '../../models/karte';
 import { Prioritaet, PRIORITAET_LABEL, Wunsch } from '../../models/wunsch';
+import { NetzwerkService } from '../../services/netzwerk.service';
 import { WunschlisteService } from '../../services/wunschliste.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
 
@@ -61,6 +64,8 @@ const PRIORITAET_FARBE: Record<Prioritaet, string> = {
     IonFab,
     IonFabButton,
     IonSpinner,
+    OfflineHinweisComponent,
+    DatePipe,
   ],
 })
 export class WunschlistePage {
@@ -69,6 +74,7 @@ export class WunschlistePage {
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
   private readonly router = inject(Router);
+  readonly netzwerk = inject(NetzwerkService);
 
   readonly bildUrl = kartenBildUrl;
   readonly prioritaetLabel = PRIORITAET_LABEL;
@@ -77,11 +83,20 @@ export class WunschlistePage {
   readonly wuensche = signal<Wunsch[]>([]);
   readonly laedt = signal(false);
   readonly fehler = signal('');
+  /** Gesetzt, wenn die Liste aus dem lokalen Speicher stammt (Zeitpunkt der Kopie) */
+  readonly stand = signal<string | null>(null);
 
   readonly anzahlHoch = computed(() => this.wuensche().filter((w) => w.prioritaet === 1).length);
 
   constructor() {
     addIcons({ add, heartOutline, trashOutline });
+
+    // Kommt die Verbindung zurück, während der gespeicherte Stand angezeigt wird: neu laden
+    effect(() => {
+      if (this.netzwerk.online() && this.stand()) {
+        untracked(() => this.laden());
+      }
+    });
   }
 
   ionViewWillEnter(): void {
@@ -89,15 +104,36 @@ export class WunschlistePage {
   }
 
   async laden(): Promise<void> {
+    if (!this.netzwerk.online()) {
+      await this.zwischenspeicherAnzeigen();
+      return;
+    }
     this.laedt.set(true);
     try {
       this.wuensche.set(await this.wunschlisteService.alleLaden());
+      this.stand.set(null);
       this.fehler.set('');
     } catch (fehler) {
-      this.fehler.set(fehlermeldung(fehler));
+      // Server nicht erreichbar: lieber den gespeicherten Stand zeigen als gar nichts
+      if (!(await this.zwischenspeicherAnzeigen())) {
+        this.fehler.set(fehlermeldung(fehler));
+      }
     } finally {
       this.laedt.set(false);
     }
+  }
+
+  /** Zeigt die zuletzt gespeicherten Daten; false, wenn noch nichts gespeichert ist */
+  private async zwischenspeicherAnzeigen(): Promise<boolean> {
+    const gespeichert = await this.wunschlisteService.ausZwischenspeicherLaden();
+    if (!gespeichert) {
+      this.fehler.set('Keine Internetverbindung und noch keine gespeicherten Daten vorhanden.');
+      return false;
+    }
+    this.wuensche.set(gespeichert.daten);
+    this.stand.set(gespeichert.gespeichertAm);
+    this.fehler.set('');
+    return true;
   }
 
   async neuLaden(event: Event): Promise<void> {
@@ -111,6 +147,7 @@ export class WunschlistePage {
 
   /** Tippen auf einen Wunsch: Priorität ändern oder entfernen */
   async optionenZeigen(wunsch: Wunsch): Promise<void> {
+    if (!(await this.onlinePruefen())) return;
     const prioritaeten: Prioritaet[] = [1, 2, 3];
     const sheet = await this.actionSheetController.create({
       header: wunsch.kartenname,
@@ -152,7 +189,7 @@ export class WunschlistePage {
   // DELETE mit Bestätigung
   async entfernen(wunsch: Wunsch, sliding?: IonItemSliding): Promise<void> {
     await sliding?.close();
-    if (!wunsch.id) return;
+    if (!wunsch.id || !(await this.onlinePruefen())) return;
 
     const alert = await this.alertController.create({
       header: 'Von Wunschliste entfernen?',
@@ -173,6 +210,13 @@ export class WunschlistePage {
     } catch (fehler) {
       await this.meldungZeigen(fehlermeldung(fehler), 'danger');
     }
+  }
+
+  /** Änderungen brauchen eine Verbindung; offline gibt es einen erklärenden Hinweis */
+  private async onlinePruefen(): Promise<boolean> {
+    if (this.netzwerk.online()) return true;
+    await this.meldungZeigen('Ohne Internetverbindung kann die Wunschliste nicht geändert werden.', 'danger');
+    return false;
   }
 
   private async meldungZeigen(text: string, farbe: 'success' | 'danger'): Promise<void> {

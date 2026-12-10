@@ -1,0 +1,9 @@
+@if (!netzwerk.online()) {
+  <div class="offline" role="status">
+    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+    <div>
+      <strong>Offline</strong>
+      <p>{{ text() }}</p>
+    </div>
+  </div>
+}

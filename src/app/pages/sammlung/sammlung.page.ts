@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonBadge,
@@ -23,8 +24,10 @@ import {
 import { addIcons } from 'ionicons';
 import { albumsOutline, swapHorizontalOutline } from 'ionicons/icons';
 
+import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { kartenBildUrl } from '../../models/karte';
 import { SammlungEintrag } from '../../models/sammlung-eintrag';
+import { NetzwerkService } from '../../services/netzwerk.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { TcgdexService } from '../../services/tcgdex.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
@@ -54,18 +57,23 @@ type Ansicht = 'sets' | 'karten';
     IonRefresher,
     IonRefresherContent,
     IonSpinner,
+    OfflineHinweisComponent,
+    DatePipe,
   ],
 })
 export class SammlungPage {
   private readonly sammlungService = inject(SammlungService);
   private readonly tcgdex = inject(TcgdexService);
   private readonly router = inject(Router);
+  readonly netzwerk = inject(NetzwerkService);
 
   readonly bildUrl = kartenBildUrl;
 
   readonly eintraege = signal<SammlungEintrag[]>([]);
   readonly laedt = signal(false);
   readonly fehler = signal('');
+  /** Gesetzt, wenn die Liste aus dem lokalen Speicher stammt (Zeitpunkt der Kopie) */
+  readonly stand = signal<string | null>(null);
   readonly suchbegriff = signal('');
   readonly ansicht = signal<Ansicht>('sets');
 
@@ -97,6 +105,13 @@ export class SammlungPage {
 
   constructor() {
     addIcons({ albumsOutline, swapHorizontalOutline });
+
+    // Kommt die Verbindung zurück, während der gespeicherte Stand angezeigt wird: neu laden
+    effect(() => {
+      if (this.netzwerk.online() && this.stand()) {
+        untracked(() => this.laden());
+      }
+    });
   }
 
   // Ionic ruft das bei jedem Öffnen des Tabs auf, also auch nach dem Erfassen einer Karte
@@ -105,17 +120,38 @@ export class SammlungPage {
   }
 
   async laden(): Promise<void> {
+    if (!this.netzwerk.online()) {
+      await this.zwischenspeicherAnzeigen();
+      return;
+    }
     this.laedt.set(true);
     try {
       const eintraege = await this.sammlungService.alleLaden();
       this.eintraege.set(eintraege);
+      this.stand.set(null);
       this.fehler.set('');
       this.setGroessenLaden(eintraege);
     } catch (fehler) {
-      this.fehler.set(fehlermeldung(fehler));
+      // Server nicht erreichbar: lieber den gespeicherten Stand zeigen als gar nichts
+      if (!(await this.zwischenspeicherAnzeigen())) {
+        this.fehler.set(fehlermeldung(fehler));
+      }
     } finally {
       this.laedt.set(false);
     }
+  }
+
+  /** Zeigt die zuletzt gespeicherten Daten; false, wenn noch nichts gespeichert ist */
+  private async zwischenspeicherAnzeigen(): Promise<boolean> {
+    const gespeichert = await this.sammlungService.ausZwischenspeicherLaden();
+    if (!gespeichert) {
+      this.fehler.set('Keine Internetverbindung und noch keine gespeicherten Daten vorhanden.');
+      return false;
+    }
+    this.eintraege.set(gespeichert.daten);
+    this.stand.set(gespeichert.gespeichertAm);
+    this.fehler.set('');
+    return true;
   }
 
   async neuLaden(event: Event): Promise<void> {

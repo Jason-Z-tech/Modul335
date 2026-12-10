@@ -8,6 +8,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <app-offline-hinweis text="Du siehst den gespeicherten Stand. Bearbeiten und Löschen sind erst mit Verbindung möglich."></app-offline-hinweis>
+
   @if (laedt()) {
     <div class="hinweis"><ion-spinner></ion-spinner></div>
   } @else if (ladeFehler()) {
@@ -86,10 +88,10 @@
     </ion-list>
 
     <div class="aktionen">
-      <ion-button expand="block" [disabled]="!geaendert() || speichertGerade()" (click)="speichern()">
+      <ion-button expand="block" [disabled]="!geaendert() || speichertGerade() || !netzwerk.online()" (click)="speichern()">
         {{ speichertGerade() ? 'Wird gespeichert …' : geaendert() ? 'Änderungen speichern' : 'Keine Änderungen' }}
       </ion-button>
-      <ion-button expand="block" fill="outline" color="danger" (click)="loeschen()">
+      <ion-button expand="block" fill="outline" color="danger" [disabled]="!netzwerk.online()" (click)="loeschen()">
         <ion-icon slot="start" name="trash-outline"></ion-icon>
         Aus Sammlung löschen
       </ion-button>

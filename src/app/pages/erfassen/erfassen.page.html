@@ -5,12 +5,15 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <app-offline-hinweis text="Die Kartensuche und das Speichern brauchen eine Internetverbindung."></app-offline-hinweis>
+
   @if (!gewaehlteKarte()) {
     <!-- Schritt 1: Karte suchen -->
     <ion-searchbar
       placeholder="Name oder Nummer, z.B. Glumanda oder 25"
       [value]="suchbegriff()"
       [debounce]="400"
+      [disabled]="!netzwerk.online()"
       (ionInput)="onSuche($event)"
       aria-label="Karte suchen"
     ></ion-searchbar>
@@ -120,10 +123,10 @@
     </ion-list>
 
     <div class="aktionen">
-      <ion-button expand="block" [disabled]="speichertGerade()" (click)="speichern()">
+      <ion-button expand="block" [disabled]="speichertGerade() || !netzwerk.online()" (click)="speichern()">
         {{ speichertGerade() ? 'Wird gespeichert …' : 'In Sammlung speichern' }}
       </ion-button>
-      <ion-button expand="block" fill="outline" (click)="aufWunschliste()">
+      <ion-button expand="block" fill="outline" [disabled]="!netzwerk.online()" (click)="aufWunschliste()">
         <ion-icon slot="start" name="heart-outline"></ion-icon>
         Auf Wunschliste setzen
       </ion-button>

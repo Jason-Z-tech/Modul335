@@ -2,8 +2,10 @@ import { inject, Injectable } from '@angular/core';
 
 import { Wunsch } from '../models/wunsch';
 import { SupabaseService } from './supabase.service';
+import { Zwischengespeichert, ZwischenspeicherService } from './zwischenspeicher.service';
 
 const TABELLE = 'wunschliste';
+const ZWISCHENSPEICHER_SCHLUESSEL = 'wunschliste';
 
 /** CRUD-Aktionen für die Wunschliste in Supabase. */
 @Injectable({
@@ -11,6 +13,7 @@ const TABELLE = 'wunschliste';
 })
 export class WunschlisteService {
   private readonly supabase = inject(SupabaseService);
+  private readonly zwischenspeicher = inject(ZwischenspeicherService);
 
   // READ: sortiert nach Priorität (1 = hoch zuerst), dann neueste zuerst
   async alleLaden(): Promise<Wunsch[]> {
@@ -21,7 +24,15 @@ export class WunschlisteService {
       .order('prioritaet', { ascending: true })
       .order('erstellt_am', { ascending: false });
     if (error) throw error;
+
+    // Kopie für den Offline-Betrieb lokal ablegen
+    await this.zwischenspeicher.speichern(ZWISCHENSPEICHER_SCHLUESSEL, data);
     return data as Wunsch[];
+  }
+
+  /** Zuletzt geladene Wunschliste aus dem lokalen Speicher (für den Offline-Betrieb) */
+  ausZwischenspeicherLaden(): Promise<Zwischengespeichert<Wunsch[]> | null> {
+    return this.zwischenspeicher.laden<Wunsch[]>(ZWISCHENSPEICHER_SCHLUESSEL);
   }
 
   // CREATE

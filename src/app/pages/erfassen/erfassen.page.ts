@@ -23,8 +23,10 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline, heartOutline, removeOutline, searchOutline } from 'ionicons/icons';
 
+import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { KarteDetail, KarteKurz, kartenBildUrl } from '../../models/karte';
 import { SammlungEintrag, Variante, VARIANTEN, Zustand, ZUSTAENDE } from '../../models/sammlung-eintrag';
+import { NetzwerkService } from '../../services/netzwerk.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { TcgdexService } from '../../services/tcgdex.service';
 import { WunschlisteService } from '../../services/wunschliste.service';
@@ -55,6 +57,7 @@ const MAX_NOTIZ = 200;
     IonInput,
     IonTextarea,
     IonToggle,
+    OfflineHinweisComponent,
   ],
 })
 export class ErfassenPage {
@@ -63,6 +66,7 @@ export class ErfassenPage {
   private readonly wunschlisteService = inject(WunschlisteService);
   private readonly toastController = inject(ToastController);
   private readonly router = inject(Router);
+  readonly netzwerk = inject(NetzwerkService);
 
   readonly bildUrl = kartenBildUrl;
   readonly zustaende = ZUSTAENDE;
@@ -195,6 +199,10 @@ export class ErfassenPage {
   async speichern(): Promise<void> {
     this.abgeschickt.set(true);
     const karte = this.gewaehlteKarte();
+    if (!this.netzwerk.online()) {
+      await this.meldungZeigen('Ohne Internetverbindung kann nichts gespeichert werden.', 'danger');
+      return;
+    }
     if (!karte || !this.formularGueltig()) {
       await this.meldungZeigen('Bitte die markierten Felder korrigieren.', 'warning');
       return;
@@ -233,6 +241,10 @@ export class ErfassenPage {
   async aufWunschliste(): Promise<void> {
     const karte = this.gewaehlteKarte();
     if (!karte) return;
+    if (!this.netzwerk.online()) {
+      await this.meldungZeigen('Ohne Internetverbindung kann nichts gespeichert werden.', 'danger');
+      return;
+    }
     try {
       await this.wunschlisteService.hinzufuegen({
         karten_id: karte.id,

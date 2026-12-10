@@ -34,6 +34,23 @@
     </ion-note>
   </ion-list>
 
+  <!-- Verbindungsstatus (Capacitor Network) -->
+  <ion-list [inset]="true">
+    <ion-list-header>
+      <ion-label>Verbindung</ion-label>
+    </ion-list-header>
+    <ion-item lines="none">
+      <ion-icon
+        slot="start"
+        [name]="
+          !netzwerk.online() ? 'cloud-offline-outline' : netzwerk.verbindungsart() === 'cellular' ? 'cellular-outline' : 'wifi-outline'
+        "
+        [color]="netzwerk.online() ? 'success' : 'warning'"
+      ></ion-icon>
+      <ion-label>{{ netzwerk.verbindungsText() }}</ion-label>
+    </ion-item>
+  </ion-list>
+
   <!-- Informationen zur App -->
   <ion-list [inset]="true">
     <ion-list-header>

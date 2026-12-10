@@ -14,9 +14,10 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { contrastOutline, moonOutline, sunnyOutline } from 'ionicons/icons';
+import { cellularOutline, cloudOfflineOutline, contrastOutline, moonOutline, sunnyOutline, wifiOutline } from 'ionicons/icons';
 
 import { DarstellungService, Farbschema } from '../../services/darstellung.service';
+import { NetzwerkService } from '../../services/netzwerk.service';
 
 @Component({
   selector: 'app-einstellungen',
@@ -39,11 +40,12 @@ import { DarstellungService, Farbschema } from '../../services/darstellung.servi
 })
 export class EinstellungenPage {
   readonly darstellung = inject(DarstellungService);
+  readonly netzwerk = inject(NetzwerkService);
 
   readonly appVersion = '1.0.0';
 
   constructor() {
-    addIcons({ contrastOutline, sunnyOutline, moonOutline });
+    addIcons({ contrastOutline, sunnyOutline, moonOutline, wifiOutline, cellularOutline, cloudOfflineOutline });
   }
 
   onFarbschema(event: Event): void {

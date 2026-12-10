@@ -25,8 +25,10 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline, removeOutline, trashOutline } from 'ionicons/icons';
 
+import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { kartenBildUrl } from '../../models/karte';
 import { SammlungEintrag, Zustand, ZUSTAENDE } from '../../models/sammlung-eintrag';
+import { NetzwerkService } from '../../services/netzwerk.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
 
@@ -55,6 +57,7 @@ const MAX_NOTIZ = 200;
     IonButton,
     IonIcon,
     IonSpinner,
+    OfflineHinweisComponent,
   ],
 })
 export class KartenDetailPage implements OnInit {
@@ -63,6 +66,7 @@ export class KartenDetailPage implements OnInit {
   private readonly sammlungService = inject(SammlungService);
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
+  readonly netzwerk = inject(NetzwerkService);
 
   readonly bildUrl = kartenBildUrl;
   readonly zustaende = ZUSTAENDE;
@@ -125,7 +129,15 @@ export class KartenDetailPage implements OnInit {
         this.eigenesFotoUrl.set(await this.sammlungService.fotoUrl(eintrag.foto_pfad));
       }
     } catch (fehler) {
-      this.ladeFehler.set(fehlermeldung(fehler));
+      // Ohne Verbindung: Eintrag aus der lokal gespeicherten Sammlung anzeigen (nur lesen)
+      const gespeichert = await this.sammlungService.ausZwischenspeicherLaden();
+      const ausSpeicher = gespeichert?.daten.find((e) => e.id === id);
+      if (ausSpeicher) {
+        this.formularFuellen(ausSpeicher);
+        this.ladeFehler.set('');
+      } else {
+        this.ladeFehler.set(fehlermeldung(fehler));
+      }
     } finally {
       this.laedt.set(false);
     }

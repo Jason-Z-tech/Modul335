@@ -9,6 +9,10 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
+  <app-offline-hinweis
+    text="Du siehst den zuletzt gespeicherten Stand. Änderungen sind erst mit Verbindung möglich."
+  ></app-offline-hinweis>
+
   @if (fehler()) {
     <p class="hinweis fehler">{{ fehler() }}</p>
   }
@@ -27,6 +31,9 @@
       {{ wuensche().length }} {{ wuensche().length === 1 ? 'Karte' : 'Karten' }} gesucht,
       davon {{ anzahlHoch() }} mit hoher Priorität
     </p>
+    @if (stand(); as stand) {
+      <p class="stand">Gespeicherter Stand vom {{ stand | date: 'dd.MM.yyyy, HH:mm' }}</p>
+    }
     <p class="tipp">Tippen zum Ändern der Priorität, nach links wischen zum Entfernen.</p>
 
     <ion-list [inset]="true">

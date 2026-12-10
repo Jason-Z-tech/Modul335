@@ -8,6 +8,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <app-offline-hinweis text="Die Kartenliste des Sets wird aus dem Internet geladen und ist offline nicht verfügbar."></app-offline-hinweis>
+
   @if (laedt()) {
     <div class="hinweis"><ion-spinner></ion-spinner></div>
   } @else if (fehler()) {

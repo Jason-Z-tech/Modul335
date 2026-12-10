@@ -18,6 +18,10 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
+  <app-offline-hinweis
+    text="Du siehst den zuletzt gespeicherten Stand. Neue Karten und Änderungen sind erst mit Verbindung möglich."
+  ></app-offline-hinweis>
+
   <ion-segment [value]="ansicht()" (ionChange)="onAnsicht($event)">
     <ion-segment-button value="sets"><ion-label>Sets</ion-label></ion-segment-button>
     <ion-segment-button value="karten"><ion-label>Alle Karten</ion-label></ion-segment-button>
@@ -41,6 +45,9 @@
       {{ gesamtAnzahl() }} {{ gesamtAnzahl() === 1 ? 'Karte' : 'Karten' }} in
       {{ gefilterteSets().length }} {{ gefilterteSets().length === 1 ? 'Set' : 'Sets' }}
     </p>
+    @if (stand(); as stand) {
+      <p class="stand">Gespeicherter Stand vom {{ stand | date: 'dd.MM.yyyy, HH:mm' }}</p>
+    }
 
     @if (ansicht() === 'sets') {
       <ion-list [inset]="true">

@@ -2,9 +2,11 @@ import { inject, Injectable } from '@angular/core';
 
 import { SammlungEintrag, SetFortschritt } from '../models/sammlung-eintrag';
 import { SupabaseService } from './supabase.service';
+import { Zwischengespeichert, ZwischenspeicherService } from './zwischenspeicher.service';
 
 const TABELLE = 'sammlung_eintrag';
 const FOTO_BUCKET = 'kartenfotos';
+const ZWISCHENSPEICHER_SCHLUESSEL = 'sammlung';
 
 /**
  * CRUD-Aktionen für die eigene Kartensammlung in Supabase, inklusive Kartenfotos.
@@ -15,6 +17,7 @@ const FOTO_BUCKET = 'kartenfotos';
 })
 export class SammlungService {
   private readonly supabase = inject(SupabaseService);
+  private readonly zwischenspeicher = inject(ZwischenspeicherService);
 
   // READ: ganze Sammlung, neueste zuerst
   async alleLaden(): Promise<SammlungEintrag[]> {
@@ -24,7 +27,15 @@ export class SammlungService {
       .select('*')
       .order('erstellt_am', { ascending: false });
     if (error) throw error;
+
+    // Kopie für den Offline-Betrieb lokal ablegen
+    await this.zwischenspeicher.speichern(ZWISCHENSPEICHER_SCHLUESSEL, data);
     return data as SammlungEintrag[];
+  }
+
+  /** Zuletzt geladene Sammlung aus dem lokalen Speicher (für den Offline-Betrieb) */
+  ausZwischenspeicherLaden(): Promise<Zwischengespeichert<SammlungEintrag[]> | null> {
+    return this.zwischenspeicher.laden<SammlungEintrag[]>(ZWISCHENSPEICHER_SCHLUESSEL);
   }
 
   // READ: ein Eintrag für die Detailansicht

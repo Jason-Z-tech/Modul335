@@ -16,6 +16,7 @@ import {
   ToastController,
 } from '@ionic/angular';
 
+import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { KarteKurz, kartenBildUrl, SetDetail } from '../../models/karte';
 import { SammlungEintrag } from '../../models/sammlung-eintrag';
 import { SammlungService } from '../../services/sammlung.service';
@@ -41,6 +42,7 @@ type Filter = 'alle' | 'habe' | 'fehlt';
     IonLabel,
     IonProgressBar,
     IonSpinner,
+    OfflineHinweisComponent,
   ],
 })
 export class SetAnsichtPage implements OnInit {
