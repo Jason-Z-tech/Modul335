@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import {
+  ActionSheetController,
   AlertController,
   IonBackButton,
   IonButton,
@@ -23,11 +24,12 @@ import {
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, removeOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, cameraOutline, removeOutline, trashOutline } from 'ionicons/icons';
 
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
 import { kartenBildUrl } from '../../models/karte';
 import { SammlungEintrag, Zustand, ZUSTAENDE } from '../../models/sammlung-eintrag';
+import { KameraService } from '../../services/kamera.service';
 import { NetzwerkService } from '../../services/netzwerk.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
@@ -66,6 +68,8 @@ export class KartenDetailPage implements OnInit {
   private readonly sammlungService = inject(SammlungService);
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
+  private readonly actionSheetController = inject(ActionSheetController);
+  private readonly kameraService = inject(KameraService);
   readonly netzwerk = inject(NetzwerkService);
 
   readonly bildUrl = kartenBildUrl;
@@ -78,6 +82,7 @@ export class KartenDetailPage implements OnInit {
   readonly laedt = signal(true);
   readonly ladeFehler = signal('');
   readonly speichertGerade = signal(false);
+  readonly fotoWirdHochgeladen = signal(false);
 
   // Bearbeitbare Felder
   readonly zustand = signal<Zustand>('Near Mint');
@@ -111,7 +116,7 @@ export class KartenDetailPage implements OnInit {
   });
 
   constructor() {
-    addIcons({ addOutline, removeOutline, trashOutline });
+    addIcons({ addOutline, removeOutline, trashOutline, cameraOutline });
   }
 
   ngOnInit(): void {
@@ -212,6 +217,58 @@ export class KartenDetailPage implements OnInit {
       await this.sammlungService.eintragLoeschen(eintrag);
       await this.meldungZeigen(`${eintrag.kartenname} wurde gelöscht.`, 'success');
       this.navController.navigateBack('/tabs/sammlung');
+    } catch (fehler) {
+      await this.meldungZeigen(fehlermeldung(fehler), 'danger');
+    }
+  }
+
+  /** Eigenes Foto: Kamera oder Galerie wählen, bei vorhandenem Foto auch entfernen */
+  async fotoOptionenZeigen(): Promise<void> {
+    const eintrag = this.eintrag();
+    if (!eintrag?.id) return;
+
+    const sheet = await this.actionSheetController.create({
+      header: eintrag.foto_pfad ? 'Foto ändern' : 'Foto hinzufügen',
+      buttons: [
+        { text: 'Foto aufnehmen', handler: () => void this.fotoHochladen('kamera') },
+        { text: 'Aus Galerie wählen', handler: () => void this.fotoHochladen('galerie') },
+        ...(eintrag.foto_pfad
+          ? [{ text: 'Foto entfernen', role: 'destructive', handler: () => void this.fotoEntfernen() }]
+          : []),
+        { text: 'Abbrechen', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  private async fotoHochladen(quelle: 'kamera' | 'galerie'): Promise<void> {
+    const eintrag = this.eintrag();
+    if (!eintrag?.id) return;
+
+    try {
+      const foto =
+        quelle === 'kamera' ? await this.kameraService.fotoAufnehmen() : await this.kameraService.fotoAusGalerie();
+      if (!foto) return; // abgebrochen
+
+      this.fotoWirdHochgeladen.set(true);
+      const gespeichert = await this.sammlungService.fotoHochladen(eintrag.id, foto);
+      this.eintrag.set(gespeichert);
+      this.eigenesFotoUrl.set(gespeichert.foto_pfad ? await this.sammlungService.fotoUrl(gespeichert.foto_pfad) : null);
+      await this.meldungZeigen('Foto gespeichert.', 'success');
+    } catch (fehler) {
+      await this.meldungZeigen(fehlermeldung(fehler), 'danger');
+    } finally {
+      this.fotoWirdHochgeladen.set(false);
+    }
+  }
+
+  private async fotoEntfernen(): Promise<void> {
+    const eintrag = this.eintrag();
+    if (!eintrag) return;
+    try {
+      this.eintrag.set(await this.sammlungService.fotoEntfernen(eintrag));
+      this.eigenesFotoUrl.set(null);
+      await this.meldungZeigen('Foto entfernt.', 'success');
     } catch (fehler) {
       await this.meldungZeigen(fehlermeldung(fehler), 'danger');
     }

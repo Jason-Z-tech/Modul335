@@ -121,6 +121,16 @@ export class SammlungService {
     return this.eintragAktualisieren(eintragId, { foto_pfad: pfad });
   }
 
+  /** Entfernt das eigene Foto aus dem Speicher und beim Eintrag */
+  async fotoEntfernen(eintrag: SammlungEintrag): Promise<SammlungEintrag> {
+    await this.supabase.benutzerId();
+    if (eintrag.foto_pfad) {
+      const { error } = await this.supabase.client.storage.from(FOTO_BUCKET).remove([eintrag.foto_pfad]);
+      if (error) throw error;
+    }
+    return this.eintragAktualisieren(eintrag.id!, { foto_pfad: null });
+  }
+
   /** Der Bucket ist privat, darum gibt es nur eine zeitlich begrenzte Adresse (1 Stunde). */
   async fotoUrl(pfad: string): Promise<string | null> {
     const { data, error } = await this.supabase.client.storage.from(FOTO_BUCKET).createSignedUrl(pfad, 3600);
