@@ -1,2 +1,44 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Cardcollector-Farbpalette
+// Abgestimmt auf App-Icon und Splashscreen (Violett, Türkis, Pink).
+// Varianten nach dem Schema des Ionic Color Generators:
+// shade = 12 % dunkler, tint = 10 % heller, rgb für transparente Varianten.
+// https://ionicframework.com/docs/theming/colors
+
+:root {
+  // Primärfarbe: Violett (Buttons, aktive Tabs, Fortschrittsbalken)
+  --ion-color-primary: #6a4dff;
+  --ion-color-primary-rgb: 106, 77, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #5d44e0;
+  --ion-color-primary-tint: #795fff;
+
+  // Sekundärfarbe: Türkis
+  --ion-color-secondary: #1fd19a;
+  --ion-color-secondary-rgb: 31, 209, 154;
+  --ion-color-secondary-contrast: #000000;
+  --ion-color-secondary-contrast-rgb: 0, 0, 0;
+  --ion-color-secondary-shade: #1bb888;
+  --ion-color-secondary-tint: #35d6a4;
+
+  // Tertiärfarbe: Pink (z.B. Tausch-Symbol)
+  --ion-color-tertiary: #ff4f7b;
+  --ion-color-tertiary-rgb: 255, 79, 123;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #e0466c;
+  --ion-color-tertiary-tint: #ff6188;
+}
+
+// Im Dark Mode ein dunkles Violett-Blau statt reinem Schwarz, passend zum Splashscreen.
+// Ionic setzt die dunklen Farben auf ".ion-palette-dark.md" bzw. ".ios"; gleiche Selektoren,
+// damit diese Werte gewinnen (variables.scss wird nach global.scss geladen).
+.ion-palette-dark.md,
+.ion-palette-dark.ios {
+  --ion-background-color: #0f1129;
+  --ion-background-color-rgb: 15, 17, 41;
+  --ion-toolbar-background: #15183a;
+  --ion-tab-bar-background: #15183a;
+  --ion-item-background: #181b40;
+  --ion-card-background: #181b40;
+}
