@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cardcollector</string>
+    <string name="title_activity_main">Cardcollector</string>
+    <string name="package_name">ch.jasonzeitz.cardcollector</string>
+    <string name="custom_url_scheme">ch.jasonzeitz.cardcollector</string>
+</resources>
