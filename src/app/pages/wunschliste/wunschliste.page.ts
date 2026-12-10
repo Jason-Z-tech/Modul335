@@ -27,8 +27,8 @@ import {
 import { addIcons } from 'ionicons';
 import { add, heartOutline, trashOutline } from 'ionicons/icons';
 
+import { KartenbildComponent } from '../../components/kartenbild/kartenbild.component';
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
-import { kartenBildUrl } from '../../models/karte';
 import { Prioritaet, PRIORITAET_LABEL, Wunsch } from '../../models/wunsch';
 import { NetzwerkService } from '../../services/netzwerk.service';
 import { WunschlisteService } from '../../services/wunschliste.service';
@@ -65,6 +65,7 @@ const PRIORITAET_FARBE: Record<Prioritaet, string> = {
     IonFabButton,
     IonSpinner,
     OfflineHinweisComponent,
+    KartenbildComponent,
     DatePipe,
   ],
 })
@@ -76,7 +77,6 @@ export class WunschlistePage {
   private readonly router = inject(Router);
   readonly netzwerk = inject(NetzwerkService);
 
-  readonly bildUrl = kartenBildUrl;
   readonly prioritaetLabel = PRIORITAET_LABEL;
   readonly prioritaetFarbe = PRIORITAET_FARBE;
 

@@ -16,7 +16,8 @@ import { routes } from './app/app.routes';
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular(),
+    // useSetInputAPI: Daten an Modals werden als Inputs übergeben (nötig für Signal-Inputs)
+    provideIonicAngular({ useSetInputAPI: true }),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     // PWA: Service Worker nur im Produktions-Build, damit beim Entwickeln nichts zwischengespeichert wird
     provideServiceWorker('ngsw-worker.js', {

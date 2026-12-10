@@ -17,19 +17,24 @@
   } @else if (eintrag(); as e) {
     <!-- Offizielles Kartenbild und, falls vorhanden, eigenes Foto -->
     <div class="bilder" [class.zwei]="eigenesFotoUrl()">
-      <figure>
-        <img [src]="bildUrl(e.bild_url, 'high')" [alt]="e.kartenname" />
+      <figure class="antippbar" (click)="vollbildOeffnen('offiziell')">
+        <app-kartenbild [bild]="e.bild_url" [name]="e.kartenname" qualitaet="high" />
         @if (eigenesFotoUrl()) {
           <figcaption>Offizielles Bild</figcaption>
         }
       </figure>
       @if (eigenesFotoUrl(); as foto) {
-        <figure>
+        <figure class="antippbar" (click)="vollbildOeffnen('foto')">
           <img [src]="foto" alt="Eigenes Foto der Karte" />
           <figcaption>Mein Exemplar</figcaption>
         </figure>
       }
     </div>
+
+    <p class="vergroessern-tipp">
+      <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>
+      Bild antippen zum Vergrössern
+    </p>
 
     <div class="foto-aktion">
       <ion-button
@@ -51,10 +56,19 @@
     <div class="info">
       <h2>{{ e.kartenname }}</h2>
       <p>{{ e.set_name }} · {{ e.nummer }}@if (e.seltenheit) { · {{ e.seltenheit }} }</p>
-      <p>Variante: {{ e.variante }}</p>
     </div>
 
+    <app-kartenpreis [preis]="preis()" [variante]="variante()" />
+
     <ion-list [inset]="true">
+      <ion-item>
+        <ion-select label="Variante" interface="popover" [value]="variante()" (ionChange)="onVariante($event)">
+          @for (v of varianten; track v) {
+            <ion-select-option [value]="v">{{ v }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+
       <ion-item>
         <ion-select label="Zustand" interface="popover" [value]="zustand()" (ionChange)="onZustand($event)">
           @for (z of zustaende; track z) {
@@ -84,24 +98,7 @@
         <ion-note color="danger" class="feldfehler">{{ anzahlFehler() }}</ion-note>
       }
 
-      <ion-item>
-        <ion-toggle [checked]="zumTausch()" (ionChange)="onZumTausch($event)">Zum Tausch anbieten</ion-toggle>
-      </ion-item>
 
-      <ion-item>
-        <ion-textarea
-          label="Notiz (optional)"
-          labelPlacement="stacked"
-          [autoGrow]="true"
-          [counter]="true"
-          [maxlength]="maxNotiz"
-          [value]="notiz()"
-          (ionInput)="onNotiz($event)"
-        ></ion-textarea>
-      </ion-item>
-      @if (notizFehler()) {
-        <ion-note color="danger" class="feldfehler">{{ notizFehler() }}</ion-note>
-      }
     </ion-list>
 
     <div class="aktionen">

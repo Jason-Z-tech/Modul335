@@ -22,15 +22,17 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { albumsOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { albumsOutline } from 'ionicons/icons';
 
+import { KartenbildComponent } from '../../components/kartenbild/kartenbild.component';
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
-import { kartenBildUrl } from '../../models/karte';
 import { SammlungEintrag } from '../../models/sammlung-eintrag';
 import { NetzwerkService } from '../../services/netzwerk.service';
+import { PreisService } from '../../services/preis.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { TcgdexService } from '../../services/tcgdex.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
+import { euro } from '../../utils/format';
 
 type Ansicht = 'sets' | 'karten';
 
@@ -58,6 +60,7 @@ type Ansicht = 'sets' | 'karten';
     IonRefresherContent,
     IonSpinner,
     OfflineHinweisComponent,
+    KartenbildComponent,
     DatePipe,
   ],
 })
@@ -66,8 +69,10 @@ export class SammlungPage {
   private readonly tcgdex = inject(TcgdexService);
   private readonly router = inject(Router);
   readonly netzwerk = inject(NetzwerkService);
+  private readonly preisService = inject(PreisService);
 
-  readonly bildUrl = kartenBildUrl;
+  readonly euro = euro;
+
 
   readonly eintraege = signal<SammlungEintrag[]>([]);
   readonly laedt = signal(false);
@@ -81,6 +86,21 @@ export class SammlungPage {
   readonly setGroessen = signal<Record<string, number>>({});
 
   readonly gesamtAnzahl = computed(() => this.eintraege().reduce((summe, e) => summe + e.anzahl, 0));
+
+  /** Sammlungswert: Cardmarket-Trendpreis × Anzahl, nur für Karten mit bekanntem Preis */
+  readonly sammlungsWert = computed(() => {
+    let summe = 0;
+    let ohnePreis = 0;
+    for (const e of this.eintraege()) {
+      const trend = this.preisService.preisVon(e.karten_id, e.variante)?.trend;
+      if (trend === null || trend === undefined) {
+        ohnePreis++;
+      } else {
+        summe += trend * e.anzahl;
+      }
+    }
+    return { summe, ohnePreis };
+  });
 
   /** Sets mit Fortschritt, gefiltert nach Set- oder Kartenname */
   readonly gefilterteSets = computed(() => {
@@ -104,7 +124,7 @@ export class SammlungPage {
   });
 
   constructor() {
-    addIcons({ albumsOutline, swapHorizontalOutline });
+    addIcons({ albumsOutline });
 
     // Kommt die Verbindung zurück, während der gespeicherte Stand angezeigt wird: neu laden
     effect(() => {
@@ -128,6 +148,7 @@ export class SammlungPage {
     try {
       const eintraege = await this.sammlungService.alleLaden();
       this.eintraege.set(eintraege);
+      this.preisService.preiseAktualisieren(eintraege.map((e) => e.karten_id)); // im Hintergrund
       this.stand.set(null);
       this.fehler.set('');
       this.setGroessenLaden(eintraege);
@@ -149,6 +170,7 @@ export class SammlungPage {
       return false;
     }
     this.eintraege.set(gespeichert.daten);
+    this.preisService.preiseAktualisieren([]); // gespeicherte Preise einlesen
     this.stand.set(gespeichert.gespeichertAm);
     this.fehler.set('');
     return true;
@@ -175,6 +197,11 @@ export class SammlungPage {
 
   setOeffnen(setId: string): void {
     this.router.navigateByUrl(`/tabs/sammlung/set/${setId}`);
+  }
+
+  /** Trendpreis eines Eintrags für die Liste */
+  preisText(eintrag: SammlungEintrag): string {
+    return euro(this.preisService.preisVon(eintrag.karten_id, eintrag.variante)?.trend);
   }
 
   karteOeffnen(eintrag: SammlungEintrag): void {

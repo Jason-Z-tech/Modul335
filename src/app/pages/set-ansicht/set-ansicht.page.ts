@@ -1,7 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  AlertController,
   IonBackButton,
   IonButtons,
   IonContent,
@@ -13,15 +12,19 @@ import {
   IonSpinner,
   IonTitle,
   IonToolbar,
-  ToastController,
+  ModalController,
 } from '@ionic/angular';
 
+import {
+  HinzufuegenErgebnis,
+  KarteHinzufuegenComponent,
+} from '../../components/karte-hinzufuegen/karte-hinzufuegen.component';
+import { KartenbildComponent } from '../../components/kartenbild/kartenbild.component';
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
-import { KarteKurz, kartenBildUrl, SetDetail } from '../../models/karte';
+import { KarteKurz, SetDetail } from '../../models/karte';
 import { SammlungEintrag } from '../../models/sammlung-eintrag';
 import { SammlungService } from '../../services/sammlung.service';
 import { TcgdexService } from '../../services/tcgdex.service';
-import { WunschlisteService } from '../../services/wunschliste.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
 
 type Filter = 'alle' | 'habe' | 'fehlt';
@@ -43,6 +46,7 @@ type Filter = 'alle' | 'habe' | 'fehlt';
     IonProgressBar,
     IonSpinner,
     OfflineHinweisComponent,
+    KartenbildComponent,
   ],
 })
 export class SetAnsichtPage implements OnInit {
@@ -50,11 +54,8 @@ export class SetAnsichtPage implements OnInit {
   private readonly router = inject(Router);
   private readonly tcgdex = inject(TcgdexService);
   private readonly sammlungService = inject(SammlungService);
-  private readonly wunschlisteService = inject(WunschlisteService);
-  private readonly alertController = inject(AlertController);
-  private readonly toastController = inject(ToastController);
+  private readonly modalController = inject(ModalController);
 
-  readonly bildUrl = kartenBildUrl;
 
   readonly setDaten = signal<SetDetail | null>(null);
   readonly eigeneEintraege = signal<SammlungEintrag[]>([]);
@@ -109,7 +110,7 @@ export class SetAnsichtPage implements OnInit {
     this.filter.set((event as CustomEvent).detail.value as Filter);
   }
 
-  /** Eigene Karte → Detailansicht; fehlende Karte → Angebot, sie auf die Wunschliste zu setzen */
+  /** Eigene Karte → Detailansicht; fehlende Karte → Formular zum Hinzufügen (Sammlung oder Wunschliste) */
   async karteAntippen(karte: KarteKurz): Promise<void> {
     const eintrag = this.eigeneEintraege().find((e) => e.karten_id === karte.id);
     if (eintrag) {
@@ -117,39 +118,14 @@ export class SetAnsichtPage implements OnInit {
       return;
     }
 
-    const alert = await this.alertController.create({
-      header: karte.name,
-      message: 'Diese Karte fehlt dir noch. Auf die Wunschliste setzen?',
-      buttons: [
-        { text: 'Abbrechen', role: 'cancel' },
-        { text: 'Auf Wunschliste', role: 'confirm' },
-      ],
+    const modal = await this.modalController.create({
+      component: KarteHinzufuegenComponent,
+      componentProps: { kartenId: karte.id },
     });
-    await alert.present();
-    const { role } = await alert.onDidDismiss();
-    if (role === 'confirm') {
-      await this.aufWunschliste(karte);
+    await modal.present();
+    const { role } = await modal.onDidDismiss();
+    if ((role as HinzufuegenErgebnis) === 'sammlung') {
+      await this.laden(); // neue Karte im Raster als "vorhanden" anzeigen
     }
-  }
-
-  private async aufWunschliste(karte: KarteKurz): Promise<void> {
-    try {
-      await this.wunschlisteService.hinzufuegen({
-        karten_id: karte.id,
-        kartenname: karte.name,
-        set_name: this.setDaten()?.name ?? null,
-        bild_url: karte.image ?? null,
-        prioritaet: 2,
-        notiz: null,
-      });
-      await this.meldungZeigen(`${karte.name} steht jetzt auf deiner Wunschliste.`, 'success');
-    } catch (fehler) {
-      await this.meldungZeigen(fehlermeldung(fehler), 'danger');
-    }
-  }
-
-  private async meldungZeigen(text: string, farbe: 'success' | 'danger'): Promise<void> {
-    const toast = await this.toastController.create({ message: text, color: farbe, duration: 2500, position: 'bottom' });
-    await toast.present();
   }
 }

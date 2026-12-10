@@ -16,9 +16,7 @@ create table public.sammlung_eintrag (
   variante text not null default 'Normal' check (variante in ('Normal', 'Holo', 'Reverse Holo')),
   zustand text not null default 'Near Mint' check (zustand in ('Mint', 'Near Mint', 'Excellent', 'Played')),
   anzahl integer not null default 1 check (anzahl >= 1),
-  zum_tausch boolean not null default false,
   foto_pfad text,
-  notiz text,
   erstellt_am timestamp with time zone not null default now(),
   unique (user_id, karten_id, variante)
 );

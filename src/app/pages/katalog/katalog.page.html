@@ -1,0 +1,53 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Katalog</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Set suchen, z.B. Karmesin"
+      [value]="suchbegriff()"
+      [debounce]="200"
+      (ionInput)="onSuche($event)"
+      aria-label="Sets durchsuchen"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="neuLaden($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <app-offline-hinweis text="Der Katalog wird aus dem Internet geladen und ist offline nicht verfügbar."></app-offline-hinweis>
+
+  @if (laedt() && sets().length === 0) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (fehler()) {
+    <p class="hinweis fehler">{{ fehler() }}</p>
+  } @else {
+    <p class="zusammenfassung">
+      {{ gefilterteSets().length }} Sets
+    </p>
+
+    <ion-list [inset]="true">
+      @for (set of gefilterteSets(); track set.id) {
+        <ion-item [button]="true" [detail]="true" (click)="setOeffnen(set)">
+          <div slot="start" class="logo">
+            @if (logoUrl(set); as logo) {
+              <img [src]="logo" [alt]="set.name" loading="lazy" />
+            }
+          </div>
+          <ion-label>
+            <h2>{{ set.name }}</h2>
+            <p>{{ set.cardCount.official }} Karten · {{ set.id }}</p>
+          </ion-label>
+          @if (besitzProSet()[set.id]; as besessen) {
+            <ion-note slot="end" color="primary">{{ besessen }}/{{ set.cardCount.official }}</ion-note>
+          }
+        </ion-item>
+      } @empty {
+        <ion-item lines="none"><ion-note>Kein Set passt zur Suche.</ion-note></ion-item>
+      }
+    </ion-list>
+  }
+</ion-content>

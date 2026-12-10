@@ -1,0 +1,43 @@
+.preis {
+  margin: 16px 16px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.25);
+}
+
+.kopf {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+}
+
+.variante {
+  font-weight: 400;
+  color: var(--ion-color-medium);
+}
+
+.werte {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  text-align: center;
+
+  strong {
+    display: block;
+    font-size: 17px;
+  }
+
+  small {
+    color: var(--ion-color-medium);
+  }
+}
+
+.klein {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ion-color-medium);
+}

@@ -20,6 +20,14 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/karten-detail/karten-detail.page').then((m) => m.KartenDetailPage),
       },
       {
+        path: 'katalog',
+        loadComponent: () => import('../pages/katalog/katalog.page').then((m) => m.KatalogPage),
+      },
+      {
+        path: 'katalog/set/:setId',
+        loadComponent: () => import('../pages/set-ansicht/set-ansicht.page').then((m) => m.SetAnsichtPage),
+      },
+      {
         path: 'erfassen',
         loadComponent: () => import('../pages/erfassen/erfassen.page').then((m) => m.ErfassenPage),
       },

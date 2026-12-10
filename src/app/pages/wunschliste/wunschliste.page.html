@@ -40,7 +40,7 @@
       @for (wunsch of wuensche(); track wunsch.id) {
         <ion-item-sliding #sliding>
           <ion-item [button]="true" (click)="optionenZeigen(wunsch)">
-            <img slot="start" class="vorschau" [src]="bildUrl(wunsch.bild_url)" [alt]="wunsch.kartenname" loading="lazy" />
+            <app-kartenbild slot="start" class="vorschau" [bild]="wunsch.bild_url" [name]="wunsch.kartenname" />
             <ion-label>
               <h2>{{ wunsch.kartenname }}</h2>
               <p>{{ wunsch.set_name ?? 'Unbekanntes Set' }}</p>

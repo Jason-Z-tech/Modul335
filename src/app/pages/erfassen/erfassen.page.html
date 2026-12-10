@@ -5,131 +5,78 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <app-offline-hinweis text="Die Kartensuche und das Speichern brauchen eine Internetverbindung."></app-offline-hinweis>
+  <app-offline-hinweis text="Scanner, Suche und Speichern brauchen eine Internetverbindung."></app-offline-hinweis>
 
-  @if (!gewaehlteKarte()) {
-    <!-- Schritt 1: Karte suchen -->
-    <ion-searchbar
-      placeholder="Name oder Nummer, z.B. Glumanda oder 25"
-      [value]="suchbegriff()"
-      [debounce]="400"
-      [disabled]="!netzwerk.online()"
-      (ionInput)="onSuche($event)"
-      aria-label="Karte suchen"
-    ></ion-searchbar>
+  <!-- Karte scannen oder suchen -->
+  <div class="scan">
+    <ion-button expand="block" [disabled]="scanntGerade() || !netzwerk.online()" (click)="karteScannen()">
+      <ion-icon slot="start" name="scan-outline"></ion-icon>
+      Karte scannen
+    </ion-button>
+    <p class="tipp">Karte flach und gut beleuchtet fotografieren, die Nummer unten muss lesbar sein.</p>
+  </div>
 
-    @if (suchtGerade() || laedtKarte()) {
-      <div class="hinweis"><ion-spinner></ion-spinner></div>
-    }
+  <ion-searchbar
+    placeholder="oder suchen: Name oder Nummer"
+    [value]="suchbegriff()"
+    [debounce]="400"
+    [disabled]="!netzwerk.online()"
+    (ionInput)="onSuche($event)"
+    aria-label="Karte suchen"
+  ></ion-searchbar>
 
-    @if (suchFehler()) {
-      <p class="hinweis fehler">{{ suchFehler() }}</p>
-    }
+  @if (suchtGerade()) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  }
 
-    @if (!suchtGerade() && suchbegriff().trim().length < 2) {
-      <div class="hinweis leer">
-        <ion-icon name="search-outline"></ion-icon>
-        <p>Gib mindestens 2 Zeichen ein, um eine Karte zu finden.</p>
-      </div>
-    }
-
-    <ion-list [inset]="true">
-      @for (karte of treffer(); track karte.id) {
-        <ion-item [button]="true" [detail]="true" (click)="karteWaehlen(karte)">
-          <img slot="start" class="vorschau" [src]="bildUrl(karte.image)" [alt]="karte.name" loading="lazy" />
-          <ion-label>
-            <h2>{{ karte.name }}</h2>
-            <p>Nr. {{ karte.localId }} · {{ karte.id }}</p>
-          </ion-label>
-        </ion-item>
-      } @empty {
-        @if (!suchtGerade() && suchbegriff().trim().length >= 2 && !suchFehler()) {
-          <ion-item lines="none">
-            <ion-note>Keine Karte gefunden. Prüfe die Schreibweise oder suche nach der Nummer.</ion-note>
-          </ion-item>
-        }
-      }
-    </ion-list>
-  } @else {
-    <!-- Schritt 2: Details wählen und speichern -->
-    @let karte = gewaehlteKarte()!;
-    <div class="karte">
-      <img [src]="bildUrl(karte.image, 'high')" [alt]="karte.name" />
-      <h2>{{ karte.name }}</h2>
-      <p>{{ karte.set.name }} · {{ sammlerNummer() }}@if (karte.rarity) { · {{ karte.rarity }} }</p>
-      <ion-button fill="clear" size="small" (click)="andereKarteWaehlen()">Andere Karte wählen</ion-button>
-    </div>
-
-    <ion-list [inset]="true">
-      <ion-item>
-        <ion-select label="Variante" interface="popover" [value]="variante()" (ionChange)="onVariante($event)">
-          @for (v of moeglicheVarianten(); track v) {
-            <ion-select-option [value]="v">{{ v }}</ion-select-option>
-          }
-        </ion-select>
-      </ion-item>
-      @if (abgeschickt() && varianteFehler()) {
-        <ion-note color="danger" class="feldfehler">{{ varianteFehler() }}</ion-note>
-      }
-
-      <ion-item>
-        <ion-select label="Zustand" interface="popover" [value]="zustand()" (ionChange)="onZustand($event)">
-          @for (z of zustaende; track z) {
-            <ion-select-option [value]="z">{{ z }}</ion-select-option>
-          }
-        </ion-select>
-      </ion-item>
-
-      <ion-item>
-        <ion-input
-          label="Anzahl"
-          type="number"
-          inputmode="numeric"
-          [min]="1"
-          [max]="maxAnzahl"
-          [value]="anzahl()"
-          (ionInput)="onAnzahl($event)"
-        ></ion-input>
-        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(-1)" aria-label="Anzahl verringern">
-          <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
-        </ion-button>
-        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(1)" aria-label="Anzahl erhöhen">
-          <ion-icon slot="icon-only" name="add-outline"></ion-icon>
-        </ion-button>
-      </ion-item>
-      @if (abgeschickt() && anzahlFehler()) {
-        <ion-note color="danger" class="feldfehler">{{ anzahlFehler() }}</ion-note>
-      }
-
-      <ion-item>
-        <ion-toggle [checked]="zumTausch()" (ionChange)="onZumTausch($event)">Zum Tausch anbieten</ion-toggle>
-      </ion-item>
-
-      <ion-item>
-        <ion-textarea
-          label="Notiz (optional)"
-          labelPlacement="stacked"
-          placeholder="z.B. an Tauschbörse gekauft"
-          [autoGrow]="true"
-          [counter]="true"
-          [maxlength]="maxNotiz"
-          [value]="notiz()"
-          (ionInput)="onNotiz($event)"
-        ></ion-textarea>
-      </ion-item>
-      @if (abgeschickt() && notizFehler()) {
-        <ion-note color="danger" class="feldfehler">{{ notizFehler() }}</ion-note>
-      }
-    </ion-list>
-
-    <div class="aktionen">
-      <ion-button expand="block" [disabled]="speichertGerade() || !netzwerk.online()" (click)="speichern()">
-        {{ speichertGerade() ? 'Wird gespeichert …' : 'In Sammlung speichern' }}
-      </ion-button>
-      <ion-button expand="block" fill="outline" [disabled]="!netzwerk.online()" (click)="aufWunschliste()">
-        <ion-icon slot="start" name="heart-outline"></ion-icon>
-        Auf Wunschliste setzen
-      </ion-button>
+  @if (scanntGerade()) {
+    <div class="hinweis">
+      <ion-spinner></ion-spinner>
+      <p>{{ scanStatus() }}</p>
     </div>
   }
+
+  @if (scanErgebnis()) {
+    <p class="scan-info">{{ scanBeschreibung() }}</p>
+    @if (treffer().length > 0) {
+      <p class="tipp">Wähle die richtige Karte aus den Vorschlägen.</p>
+    }
+  }
+
+  @if (suchFehler()) {
+    <p class="hinweis fehler">{{ suchFehler() }}</p>
+  }
+
+  @if (!suchtGerade() && !scanntGerade() && !scanErgebnis() && suchbegriff().trim().length < 2) {
+    <div class="hinweis leer">
+      <ion-icon name="search-outline"></ion-icon>
+      <p>Scanne eine Karte oder gib mindestens 2 Zeichen ein.</p>
+    </div>
+  }
+
+  <ion-list [inset]="true">
+    @for (karte of treffer(); track karte.id) {
+      <ion-item [button]="true" [detail]="true" (click)="karteWaehlen(karte)">
+        <app-kartenbild slot="start" class="vorschau" [bild]="karte.image" [name]="karte.name" />
+        <ion-label>
+          <h2>{{ karte.name }}</h2>
+          <p>Nr. {{ karte.localId }} · {{ karte.id }}</p>
+        </ion-label>
+      </ion-item>
+    } @empty {
+      @if (scanErgebnis() && !scanntGerade()) {
+        <ion-item lines="none">
+          <ion-note class="ion-text-wrap">
+            Keine passende Karte gefunden. Versuche es mit besserem Licht und ohne Spiegelung, oder suche oben
+            nach Name oder Nummer.
+          </ion-note>
+        </ion-item>
+      }
+      @if (!suchtGerade() && suchbegriff().trim().length >= 2 && !suchFehler()) {
+        <ion-item lines="none">
+          <ion-note>Keine Karte gefunden. Prüfe die Schreibweise oder suche nach der Nummer.</ion-note>
+        </ion-item>
+      }
+    }
+  </ion-list>
 </ion-content>

@@ -1,0 +1,78 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Karte hinzufügen</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abbrechen()" aria-label="Abbrechen">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (laedt()) {
+    <div class="hinweis"><ion-spinner></ion-spinner></div>
+  } @else if (ladeFehler()) {
+    <p class="hinweis fehler">{{ ladeFehler() }}</p>
+  } @else if (karte(); as karte) {
+    <div class="karte">
+      <app-kartenbild class="gross" [bild]="karte.image" [name]="karte.name" qualitaet="high" />
+      <h2>{{ karte.name }}</h2>
+      <p>{{ karte.set.name }} · {{ sammlerNummer() }}@if (karte.rarity) { · {{ karte.rarity }} }</p>
+    </div>
+
+    <app-kartenpreis [preis]="preis()" [variante]="variante()" />
+
+    <ion-list [inset]="true">
+      <ion-item>
+        <ion-select label="Variante" interface="popover" [value]="variante()" (ionChange)="onVariante($event)">
+          @for (v of moeglicheVarianten(); track v) {
+            <ion-select-option [value]="v">{{ v }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+      @if (abgeschickt() && varianteFehler()) {
+        <ion-note color="danger" class="feldfehler">{{ varianteFehler() }}</ion-note>
+      }
+
+      <ion-item>
+        <ion-select label="Zustand" interface="popover" [value]="zustand()" (ionChange)="onZustand($event)">
+          @for (z of zustaende; track z) {
+            <ion-select-option [value]="z">{{ z }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-input
+          label="Anzahl"
+          type="number"
+          inputmode="numeric"
+          [min]="1"
+          [max]="maxAnzahl"
+          [value]="anzahl()"
+          (ionInput)="onAnzahl($event)"
+        ></ion-input>
+        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(-1)" aria-label="Anzahl verringern">
+          <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
+        </ion-button>
+        <ion-button slot="end" fill="outline" size="small" (click)="anzahlAendern(1)" aria-label="Anzahl erhöhen">
+          <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+      @if (abgeschickt() && anzahlFehler()) {
+        <ion-note color="danger" class="feldfehler">{{ anzahlFehler() }}</ion-note>
+      }
+    </ion-list>
+
+    <div class="aktionen">
+      <ion-button expand="block" [disabled]="speichertGerade() || !netzwerk.online()" (click)="speichern()">
+        {{ speichertGerade() ? 'Wird gespeichert …' : 'In Sammlung speichern' }}
+      </ion-button>
+      <ion-button expand="block" fill="outline" [disabled]="!netzwerk.online()" (click)="aufWunschliste()">
+        <ion-icon slot="start" name="heart-outline"></ion-icon>
+        Auf Wunschliste setzen
+      </ion-button>
+    </div>
+  }
+</ion-content>

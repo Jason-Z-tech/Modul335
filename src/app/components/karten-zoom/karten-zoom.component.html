@@ -1,0 +1,52 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ eintrag().kartenname }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="schliessen()" aria-label="Schliessen">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  @if (eigenesFotoUrl()) {
+    <ion-toolbar>
+      <ion-segment [value]="ansicht()" (ionChange)="onAnsicht($event)">
+        <ion-segment-button value="offiziell"><ion-label>Offizielles Bild</ion-label></ion-segment-button>
+        <ion-segment-button value="foto"><ion-label>Mein Foto</ion-label></ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" class="buehne" [scrollY]="false">
+  <div
+    class="zoomflaeche"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (wheel)="onWheel($event)"
+  >
+    @if (bildUrl(); as url) {
+      <img
+        [src]="url"
+        [alt]="eintrag().kartenname"
+        [style.transform]="transform()"
+        [class.gezoomt]="zoom() > 1"
+        draggable="false"
+      />
+    } @else {
+      <p class="kein-bild">Für diese Karte ist kein Bild verfügbar.</p>
+    }
+  </div>
+
+  <div class="infos">
+    <p class="tipp">Zwei Finger oder Doppeltipp zum Zoomen</p>
+    <p>
+      <strong>{{ eintrag().set_name }}</strong> · {{ eintrag().nummer }}
+      @if (eintrag().seltenheit) {
+        · {{ eintrag().seltenheit }}
+      }
+    </p>
+    <p>{{ eintrag().variante }} · {{ eintrag().zustand }} · {{ eintrag().anzahl }}× in der Sammlung</p>
+  </div>
+</ion-content>

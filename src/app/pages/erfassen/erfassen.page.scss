@@ -17,41 +17,25 @@
 
 .vorschau {
   width: 44px;
-  height: 60px;
-  object-fit: contain;
   border-radius: 4px;
+  overflow: hidden;
 }
 
-.karte {
-  text-align: center;
+.scan {
   padding: 16px 16px 0;
 
-  img {
-    width: 60%;
-    max-width: 240px;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  }
-
-  h2 {
-    margin: 12px 0 4px;
-  }
-
-  p {
-    margin: 0;
-    color: var(--ion-color-medium);
+  .tipp {
+    margin: 6px 4px 0;
   }
 }
 
-.feldfehler {
-  display: block;
-  padding: 4px 16px 8px;
+.tipp {
+  margin: 4px 20px 0;
   font-size: 13px;
+  color: var(--ion-color-medium);
 }
 
-.aktionen {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 24px;
+.scan-info {
+  margin: 12px 20px 0;
+  font-weight: 600;
 }

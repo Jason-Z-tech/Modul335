@@ -45,6 +45,14 @@
       {{ gesamtAnzahl() }} {{ gesamtAnzahl() === 1 ? 'Karte' : 'Karten' }} in
       {{ gefilterteSets().length }} {{ gefilterteSets().length === 1 ? 'Set' : 'Sets' }}
     </p>
+    @if (sammlungsWert().summe > 0) {
+      <p class="wert">
+        Wert ca. <strong>{{ euro(sammlungsWert().summe) }}</strong> (Cardmarket-Trend)
+        @if (sammlungsWert().ohnePreis > 0) {
+          <span class="klein">· {{ sammlungsWert().ohnePreis }} ohne Preis</span>
+        }
+      </p>
+    }
     @if (stand(); as stand) {
       <p class="stand">Gespeicherter Stand vom {{ stand | date: 'dd.MM.yyyy, HH:mm' }}</p>
     }
@@ -69,15 +77,13 @@
       <ion-list [inset]="true">
         @for (eintrag of gefilterteKarten(); track eintrag.id) {
           <ion-item [button]="true" [detail]="true" (click)="karteOeffnen(eintrag)">
-            <img slot="start" class="vorschau" [src]="bildUrl(eintrag.bild_url)" [alt]="eintrag.kartenname" loading="lazy" />
+            <app-kartenbild slot="start" class="vorschau" [bild]="eintrag.bild_url" [name]="eintrag.kartenname" />
             <ion-label>
               <h2>{{ eintrag.kartenname }}</h2>
               <p>{{ eintrag.set_name }} · {{ eintrag.nummer }}</p>
               <p>{{ eintrag.variante }} · {{ eintrag.zustand }}</p>
             </ion-label>
-            @if (eintrag.zum_tausch) {
-              <ion-icon slot="end" name="swap-horizontal-outline" color="tertiary" aria-label="Zum Tausch"></ion-icon>
-            }
+            <ion-note slot="end" class="preis">{{ preisText(eintrag) }}</ion-note>
             <ion-badge slot="end">{{ eintrag.anzahl }}×</ion-badge>
           </ion-item>
         } @empty {

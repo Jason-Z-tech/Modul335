@@ -1,0 +1,7 @@
+@if (url() && !ladeFehler()) {
+  <img [src]="url()" [alt]="name()" loading="lazy" (error)="ladeFehler.set(true)" />
+} @else {
+  <div class="platzhalter" role="img" [attr.aria-label]="name() + ', kein Bild verfügbar'">
+    <span>{{ name() }}</span>
+  </div>
+}

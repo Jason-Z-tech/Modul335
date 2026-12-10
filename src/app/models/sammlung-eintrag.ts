@@ -19,9 +19,7 @@ export interface SammlungEintrag {
   variante: Variante;
   zustand: Zustand;
   anzahl: number;
-  zum_tausch: boolean;
   foto_pfad: string | null; // Pfad im Storage-Bucket "kartenfotos"
-  notiz: string | null;
   erstellt_am?: string;
 }
 

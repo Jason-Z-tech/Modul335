@@ -16,26 +16,27 @@ import {
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonTextarea,
   IonTitle,
-  IonToggle,
   IonToolbar,
+  ModalController,
   NavController,
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, cameraOutline, removeOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, cameraOutline, expandOutline, removeOutline, trashOutline } from 'ionicons/icons';
 
+import { KartenZoomComponent, ZoomAnsicht } from '../../components/karten-zoom/karten-zoom.component';
+import { KartenpreisComponent } from '../../components/kartenpreis/kartenpreis.component';
+import { KartenbildComponent } from '../../components/kartenbild/kartenbild.component';
 import { OfflineHinweisComponent } from '../../components/offline-hinweis/offline-hinweis.component';
-import { kartenBildUrl } from '../../models/karte';
-import { SammlungEintrag, Zustand, ZUSTAENDE } from '../../models/sammlung-eintrag';
+import { SammlungEintrag, Variante, VARIANTEN, Zustand, ZUSTAENDE } from '../../models/sammlung-eintrag';
 import { KameraService } from '../../services/kamera.service';
 import { NetzwerkService } from '../../services/netzwerk.service';
+import { PreisService } from '../../services/preis.service';
 import { SammlungService } from '../../services/sammlung.service';
 import { fehlermeldung } from '../../utils/fehlermeldung';
 
 const MAX_ANZAHL = 99;
-const MAX_NOTIZ = 200;
 
 @Component({
   selector: 'app-karten-detail',
@@ -54,12 +55,12 @@ const MAX_NOTIZ = 200;
     IonSelect,
     IonSelectOption,
     IonInput,
-    IonTextarea,
-    IonToggle,
     IonButton,
     IonIcon,
     IonSpinner,
     OfflineHinweisComponent,
+    KartenbildComponent,
+    KartenpreisComponent,
   ],
 })
 export class KartenDetailPage implements OnInit {
@@ -70,12 +71,13 @@ export class KartenDetailPage implements OnInit {
   private readonly toastController = inject(ToastController);
   private readonly actionSheetController = inject(ActionSheetController);
   private readonly kameraService = inject(KameraService);
+  private readonly modalController = inject(ModalController);
   readonly netzwerk = inject(NetzwerkService);
+  private readonly preisService = inject(PreisService);
 
-  readonly bildUrl = kartenBildUrl;
   readonly zustaende = ZUSTAENDE;
   readonly maxAnzahl = MAX_ANZAHL;
-  readonly maxNotiz = MAX_NOTIZ;
+  readonly varianten = VARIANTEN;
 
   readonly eintrag = signal<SammlungEintrag | null>(null);
   readonly eigenesFotoUrl = signal<string | null>(null);
@@ -86,9 +88,14 @@ export class KartenDetailPage implements OnInit {
 
   // Bearbeitbare Felder
   readonly zustand = signal<Zustand>('Near Mint');
+  readonly variante = signal<Variante>('Normal');
   readonly anzahl = signal(1);
-  readonly zumTausch = signal(false);
-  readonly notiz = signal('');
+
+  /** Cardmarket-Preis der gewählten Variante (aus dem Preis-Service) */
+  readonly preis = computed(() => {
+    const e = this.eintrag();
+    return e ? this.preisService.preisVon(e.karten_id, this.variante()) : null;
+  });
 
   // Formularprüfung
   readonly anzahlFehler = computed(() => {
@@ -98,25 +105,19 @@ export class KartenDetailPage implements OnInit {
     if (a > MAX_ANZAHL) return `Höchstens ${MAX_ANZAHL} Exemplare.`;
     return '';
   });
-  readonly notizFehler = computed(() =>
-    this.notiz().length > MAX_NOTIZ ? `Die Notiz darf höchstens ${MAX_NOTIZ} Zeichen haben.` : '',
-  );
-  readonly formularGueltig = computed(() => !this.anzahlFehler() && !this.notizFehler());
+  readonly formularGueltig = computed(() => !this.anzahlFehler());
 
   /** Wurde gegenüber dem gespeicherten Stand etwas geändert? Sonst ist "Speichern" gesperrt. */
   readonly geaendert = computed(() => {
     const e = this.eintrag();
     if (!e) return false;
     return (
-      e.zustand !== this.zustand() ||
-      e.anzahl !== this.anzahl() ||
-      e.zum_tausch !== this.zumTausch() ||
-      (e.notiz ?? '') !== this.notiz().trim()
+      e.zustand !== this.zustand() || e.variante !== this.variante() || e.anzahl !== this.anzahl()
     );
   });
 
   constructor() {
-    addIcons({ addOutline, removeOutline, trashOutline, cameraOutline });
+    addIcons({ addOutline, removeOutline, trashOutline, cameraOutline, expandOutline });
   }
 
   ngOnInit(): void {
@@ -148,6 +149,10 @@ export class KartenDetailPage implements OnInit {
     }
   }
 
+  onVariante(event: Event): void {
+    this.variante.set((event as CustomEvent).detail.value as Variante);
+  }
+
   onZustand(event: Event): void {
     this.zustand.set((event as CustomEvent).detail.value as Zustand);
   }
@@ -160,14 +165,6 @@ export class KartenDetailPage implements OnInit {
   anzahlAendern(schritt: number): void {
     const neu = (Number.isInteger(this.anzahl()) ? this.anzahl() : 1) + schritt;
     this.anzahl.set(Math.min(MAX_ANZAHL, Math.max(1, neu)));
-  }
-
-  onZumTausch(event: Event): void {
-    this.zumTausch.set((event as CustomEvent).detail.checked as boolean);
-  }
-
-  onNotiz(event: Event): void {
-    this.notiz.set((event.target as HTMLIonTextareaElement).value ?? '');
   }
 
   // UPDATE
@@ -183,9 +180,8 @@ export class KartenDetailPage implements OnInit {
     try {
       const gespeichert = await this.sammlungService.eintragAktualisieren(eintrag.id, {
         zustand: this.zustand(),
+        variante: this.variante(),
         anzahl: this.anzahl(),
-        zum_tausch: this.zumTausch(),
-        notiz: this.notiz().trim() || null,
       });
       this.formularFuellen(gespeichert);
       await this.meldungZeigen('Änderungen gespeichert.', 'success');
@@ -220,6 +216,17 @@ export class KartenDetailPage implements OnInit {
     } catch (fehler) {
       await this.meldungZeigen(fehlermeldung(fehler), 'danger');
     }
+  }
+
+  /** Öffnet die Karte im Vollbild zum Zoomen und Anschauen */
+  async vollbildOeffnen(startAnsicht: ZoomAnsicht = 'offiziell'): Promise<void> {
+    const eintrag = this.eintrag();
+    if (!eintrag) return;
+    const modal = await this.modalController.create({
+      component: KartenZoomComponent,
+      componentProps: { eintrag, eigenesFotoUrl: this.eigenesFotoUrl(), startAnsicht },
+    });
+    await modal.present();
   }
 
   /** Eigenes Foto: Kamera oder Galerie wählen, bei vorhandenem Foto auch entfernen */
@@ -277,9 +284,9 @@ export class KartenDetailPage implements OnInit {
   private formularFuellen(eintrag: SammlungEintrag): void {
     this.eintrag.set(eintrag);
     this.zustand.set(eintrag.zustand);
+    this.variante.set(eintrag.variante);
     this.anzahl.set(eintrag.anzahl);
-    this.zumTausch.set(eintrag.zum_tausch);
-    this.notiz.set(eintrag.notiz ?? '');
+    this.preisService.preisLaden(eintrag.karten_id, eintrag.variante); // im Hintergrund, offline aus dem Speicher
   }
 
   private async meldungZeigen(text: string, farbe: 'success' | 'warning' | 'danger'): Promise<void> {

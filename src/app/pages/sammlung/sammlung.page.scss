@@ -16,9 +16,8 @@ ion-progress-bar {
 
 .vorschau {
   width: 44px;
-  height: 60px;
-  object-fit: contain;
   border-radius: 4px;
+  overflow: hidden;
 }
 
 .hinweis {
@@ -42,4 +41,19 @@ ion-progress-bar {
   margin: 2px 20px 0;
   font-size: 13px;
   color: var(--ion-color-warning-shade);
+}
+
+.wert {
+  margin: 4px 20px 0;
+  font-size: 15px;
+
+  .klein {
+    font-size: 13px;
+    color: var(--ion-color-medium);
+  }
+}
+
+.preis {
+  font-size: 13px;
+  margin-right: 8px;
 }

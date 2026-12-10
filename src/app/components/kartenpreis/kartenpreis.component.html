@@ -1,0 +1,33 @@
+<div class="preis">
+  <div class="kopf">
+    <span>Cardmarket-Preis</span>
+    @if (variante()) {
+      <span class="variante">{{ variante() }}</span>
+    }
+  </div>
+
+  @if (preis(); as p) {
+    <div class="werte">
+      <div>
+        <strong>{{ euro(p.trend) }}</strong>
+        <small>Trend</small>
+      </div>
+      <div>
+        <strong>{{ euro(p.durchschnitt30) }}</strong>
+        <small>Ø 30 Tage</small>
+      </div>
+      <div>
+        <strong>{{ euro(p.tiefstpreis) }}</strong>
+        <small>ab</small>
+      </div>
+    </div>
+    @if (p.hinweis) {
+      <p class="klein">{{ p.hinweis }}</p>
+    }
+    @if (p.aktualisiert) {
+      <p class="klein">Stand {{ p.aktualisiert | date: 'dd.MM.yyyy' }} · Quelle: Cardmarket über TCGdex</p>
+    }
+  } @else {
+    <p class="klein">Für diese Karte ist (noch) kein Preis bekannt.</p>
+  }
+</div>

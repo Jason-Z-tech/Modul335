@@ -40,11 +40,7 @@
           (click)="karteAntippen(karte)"
           [attr.aria-label]="karte.name + (besitz().has(karte.id) ? ', vorhanden' : ', fehlt')"
         >
-          @if (karte.image) {
-            <img [src]="bildUrl(karte.image)" [alt]="karte.name" loading="lazy" />
-          } @else {
-            <span class="platzhalter">{{ karte.name }}</span>
-          }
+          <app-kartenbild [bild]="karte.image" [name]="karte.name" />
           @if (besitz().get(karte.id); as anzahl) {
             <span class="anzahl">{{ anzahl }}×</span>
           }
