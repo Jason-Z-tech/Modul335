@@ -1,1 +1,17 @@
+// Tab-Leiste: 5 Tabs müssen auch auf schmalen Handys (360 dp) nebeneinander Platz haben.
+// Ionic gibt jedem Tab standardmässig 12px Innenabstand links und rechts; das ist dafür zu viel.
+ion-tab-button {
+  --padding-start: 0;
+  --padding-end: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  letter-spacing: 0;
+}
 
+ion-tab-button ion-label {
+  font-size: 11px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis; // Notlösung bei sehr grosser Systemschrift: "Einstellu…" statt abgeschnitten
+}
